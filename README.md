@@ -12,7 +12,7 @@ FILMLABB converts photographed negatives locally in the browser. Source images a
 
 **V2/D and Standard are the only conversion engines.** Standard remains a manually selectable fallback/comparison. Switching between engines reuses a compatible decoded source; entering V2 from a different RAW recipe requires its locked linear Rec.2020 decode. Neither profile changes nor image adjustments decode RAW again.
 
-The Amber Glass two-column interface includes the queue, histogram, original-detail view, image adjustments and direct frame tools. GPU preview uses WebGL2 where supported, with CPU/worker fallback. V2's approved D tonal model and Standard's conversion formulas are retained. Standard's color-response variants are settings within that engine, not separate engines.
+The Amber Glass two-column interface includes the queue, histogram, original-detail view, image adjustments and direct frame tools. GPU preview uses WebGL2 where supported, with CPU/worker fallback. V2's approved D tonal model and Standard's conversion formulas are retained. New V2 images add a per-channel print curve (`photographic-print-1`, contrast 1.35 around 18 % grey) after the D tone and presentation finish; saved recipes keep their exact earlier output. Standard's color-response variants are settings within that engine, not separate engines.
 
 ## Import, precision and projects
 
