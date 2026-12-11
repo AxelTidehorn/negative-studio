@@ -116,11 +116,18 @@ function* detectSteps(im,frame){
  const plausible=groups.filter(a=>a.measured.every((v,c)=>v>=upper[c]*.94));
  if(!plausible.length)return {version:2,status:'missing',reasons:['Kandidaterna är tätare än motivets ljusaste källvärden'],candidates:groups.slice(0,6)};
  plausible.sort((a,b)=>Number(b.eligible)-Number(a.eligible)||b.score-a.score);
- groups.splice(0,groups.length,...plausible);const best=groups[0];
- Object.assign(best,measureRegions(im,best.regions,{limit:8192}),{sampleLimit:8192});
- if(best.measured.some((v,c)=>v<upper[c]*.94))return {version:2,status:'missing',reasons:['Kandidaten är tätare än motivets ljusaste källvärden'],candidates:groups.slice(0,6)};
- if(best.status==='missing')return {version:2,status:'missing',reasons:best.reasons,candidates:groups.slice(0,6)};
- const conflicting=groups.slice(1).some(a=>a.status!=='missing'&&a.eligible&&a.score>=best.score*.85&&a.shape.some((v,c)=>Math.abs(v-best.shape[c])>.07));
+ groups.splice(0,groups.length,...plausible);
+ // A rejected top candidate (e.g. a mixed coarse cell) must not hide a usable
+ // lower-ranked one: verify at most six in rank order, report the first failure.
+ let best=null,failure=null;
+ for(const a of groups.slice(0,6)){
+  Object.assign(a,measureRegions(im,a.regions,{limit:8192}),{sampleLimit:8192});
+  if(a.measured.some((v,c)=>v<upper[c]*.94))failure||=['Kandidaten är tätare än motivets ljusaste källvärden'];
+  else if(a.status==='missing')failure||=a.reasons;
+  else{best=a;break;}
+ }
+ if(!best)return {version:2,status:'missing',reasons:failure,candidates:groups.slice(0,6)};
+ const conflicting=groups.filter(a=>a!==best).some(a=>a.status!=='missing'&&a.eligible&&a.score>=best.score*.85&&a.shape.some((v,c)=>Math.abs(v-best.shape[c])>.07));
  const neutral=best.shape.every(v=>v>.92),reasons=[...best.reasons];
  if(!best.eligible)reasons.push('Inre korridor: kan vara motiv, välj och kontrollera manuellt');
  if(best.refined)reasons.push('Förfinat smalt område: kontrollera filmkant, perforering och hållare');
