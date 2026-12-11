@@ -75,7 +75,7 @@ Detta är fotografiska prototyper, inte uppmätta emulsioner. `tests/profile-sys
 
 ## Buffertar och cache
 
-`working` läser den aktiva högprecisionskällan; `workingPreview` är en begränsad Float32-preview. RAW och TIFF behöver inte längre ytterligare RGBA-kopior `src`/`previewSrc`. `src` finns endast som ursprungliga browseravkodade 8-bitars data för den importtypen. RAF:s ungefärliga positiva JPEG-preview är separat, tillfällig och får aldrig gå till V2/export.
+`working` läser den aktiva högprecisionskällan; `workingPreview` är en begränsad Float32-preview (högst 1400 px). Båda motorerna bygger den med ytviktad medelvärdesbildning (`previewSampling: 'area-v1'`, `CE.preview`); punktsampling vek korn och kanter i V2. `NSV2Platform.preview` punktsamplar fortfarande för histogrammet, där statistiska prov ska behålla ytterlägen. RAW och TIFF behöver inte längre ytterligare RGBA-kopior `src`/`previewSrc`. `src` finns endast som ursprungliga browseravkodade 8-bitars data för den importtypen. RAF:s ungefärliga positiva JPEG-preview är separat, tillfällig och får aldrig gå till V2/export.
 
 Decoder-cache är begränsad till aktiv fil och recept; bildbyten har sekvensägarskap och felåterställning. CPU-preview har en aktiv och en senaste väntande uppgift. GPU återanvänder teknisk positiv-cache när endast reglage/profil ändras. Källbyte/fel tömmer relevanta resultat och resurser. Tekniska Float64-tabeller för Standard behålls; gamla fullfärgs-LUT- och referensmotorcachevarianter är borttagna.
 
