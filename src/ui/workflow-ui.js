@@ -63,7 +63,7 @@ move('geometryTools',advanced);
 // Creative profiles belong to the everyday photographic workflow, ahead of calibration and geometry.
 $('imageAdjustments').after($('creativeProfiles'));
 const adjustments=$('imageAdjustments');adjustments.querySelector('summary').after(adjustments.querySelector('.histogram-panel'));
-for(const [title,ids]of [['Exponering och ton',['exposure','contrast','highlights','shadows']],['Färg',['temperature','tint','saturation','vibrance']]]){
+for(const [title,ids]of [['Exponering och ton',['exposure','contrast','highlights','shadows']],['Färg',['temperature','tint','saturation','vibrance']],['Detaljer',['sharpening']]]){
  const group=document.createElement('section');group.className='adjustment-group3';const h=document.createElement('h3');t(h,title);group.append(h);$('simpleControls').append(group);for(const id of ids)group.append($(id).closest('.control'));
 }
 const resetHint=document.createElement('p');resetHint.className='hint';t(resetHint,'Dubbeltryck på ett reglage för att återställa det.');$('reset').after(resetHint);
@@ -123,7 +123,7 @@ function cardSummaries(){
  const signed=(v,d=0)=>(v>0?'+':'')+number(v,d);
  const changes=controls.filter(([id,,,,,neutral])=>Number.isFinite(state[id])&&Math.abs(state[id]-neutral)>1e-8&&
   !(id==='vibrance'&&NSEditing2.version(state.editVersion)!==2))
-  .map(([id,label,,,,,unit])=>tr(label)+' '+signed(state[id],unit==='×'?2:id==='exposure'?2:unit===''&&['shadow','highlight'].includes(id)?3:0)+unit);
+  .map(([id,label,,,,,unit])=>tr(label)+' '+signed(state[id],unit==='×'?2:id==='exposure'||id==='sharpening'?2:unit===''&&['shadow','highlight'].includes(id)?3:0)+unit);
  function write(id,items,fallback){
   const all=items.length?items:[tr(fallback)],el=cardStatus.get(id),text=all.slice(0,3).join(' · ')+(all.length>3?' …':'');
   // No repeated DOM writes during slider/GPU updates and no image analysis.

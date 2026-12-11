@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {harness} from './helpers/app-harness.mjs';
 const h=harness(),G=h.context.NSGeometry,P=h.context.NSPresentation,K=h.context.NSPixelKernel,CE=h.context.NSColorEngine,E=h.context.NSExportPlan;
-h.run(`render=()=>{};scheduleRender=()=>{};sourceInfo={encoding:'linear'};state={...defaultState(),frame:NSFrameSelection.rectangular(typeof testRegion==='undefined'?{x:0,y:0,w:1,h:1}:testRegion,{status:NSFrameSelection.status.confirmed})};applyFrameSelection(NSFrameSelection.rectangular({x:0,y:0,w:1,h:1},{status:NSFrameSelection.status.confirmed}));
+h.run(`render=()=>{};scheduleRender=()=>{};sourceInfo={encoding:'linear'};state={...defaultState(),sharpening:0,frame:NSFrameSelection.rectangular(typeof testRegion==='undefined'?{x:0,y:0,w:1,h:1}:testRegion,{status:NSFrameSelection.status.confirmed})};applyFrameSelection(NSFrameSelection.rectangular({x:0,y:0,w:1,h:1},{status:NSFrameSelection.status.confirmed}));
 working={width:31,height:23,channels:3,scale:65535,encoding:'linear',data:Uint16Array.from({length:31*23*3},(_,i)=>2000+(i*137)%50000)};workingPreview=CE.preview(working);analyzeLevels();`);
 const config=h.run('configuration38()'),referenceKernel=K.compile(config);
 const decode=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;

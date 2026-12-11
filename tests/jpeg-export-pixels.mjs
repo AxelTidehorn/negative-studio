@@ -12,7 +12,7 @@ if(ref)vm.runInContext(execFileSync('git',['show',ref+':src/color/render-core.js
 h.run(`render=()=>{};scheduleRender=()=>{};
  working={width:67,height:49,channels:3,scale:1,encoding:'linear',colorSpace:'rec2020',data:Float32Array.from({length:67*49*3},(_,i)=>.002+((i*173+273)%65000)/65535)};
  workingPreview=CE.preview(working);sourceInfo={encoding:'linear',colorSpace:'rec2020',domain:'synthetic-export'};src=new ImageData(67,49);
- state={...defaultState(),frame:NSFrameSelection.rectangular(typeof testRegion==='undefined'?{x:0,y:0,w:1,h:1}:testRegion,{status:NSFrameSelection.status.confirmed})};applyFrameSelection(NSFrameSelection.rectangular({x:.1,y:.08,w:.8,h:.84},{status:NSFrameSelection.status.confirmed}));analyzeLevels();`);
+ state={...defaultState(),sharpening:0,frame:NSFrameSelection.rectangular(typeof testRegion==='undefined'?{x:0,y:0,w:1,h:1}:testRegion,{status:NSFrameSelection.status.confirmed})};applyFrameSelection(NSFrameSelection.rectangular({x:.1,y:.08,w:.8,h:.84},{status:NSFrameSelection.status.confirmed}));analyzeLevels();`);
 const P=h.context.NSPresentation,K=h.context.NSPixelKernel,G=h.context.NSGeometry,E=h.context.NSExportPlan,hash=a=>createHash('sha256').update(Buffer.from(a.buffer,a.byteOffset,a.byteLength)).digest('hex'),results={};
 for(const mode of ['calibrated4','v2-neutral','v2-photo1','v2-photo2'])for(const style of ['neutral']){
  h.run(`working.colorSpace=sourceInfo.colorSpace='${mode==='log39'?'srgb':'rec2020'}';state.engine='${mode.startsWith('v2')?'v2':mode}';

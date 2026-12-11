@@ -73,7 +73,7 @@ sendPreview38=function(job){
  previewWorker38.postMessage({id:job.id,config:job.config,mode:job.mode,limit:job.limit});
 };
 render=function(limit=1400){
- if(!workingPreview)return;
+ syncPreviewSharpening();if(!workingPreview)return;
  limit=typeof limit==='number'?limit:1400;
  const interactive=limit<1400;
  if(!interactive){clearTimeout(previewTick38);clearTimeout(dragTimer38);previewTick38=null;dragTimer38=null;previewInteractive=false;}
@@ -100,7 +100,7 @@ render=function(limit=1400){
  stats38.lastDispatchMs=now38()-t;
 };
 scheduleRender=function(immediate=false){
- if(!workingPreview)return;
+ syncPreviewSharpening();if(!workingPreview)return;
  clearTimeout(dragTimer38);
  if(immediate){
   if(previewTick38&&previewInteractive){clearTimeout(previewTick38);previewTick38=null;render(240);}

@@ -99,12 +99,12 @@
   }catch(e){fail(e);return cpu('GPU-reservläge · '+failure);}
  }
  render=function(limit=1400){
-  const config=preference!=='cpu'&&!failure&&workingPreview?configuration38():null;
+  syncPreviewSharpening();const config=preference!=='cpu'&&!failure&&workingPreview?configuration38():null;
   if(eligible(config)){cancelFrame();clearTimeout(idle);idle=null;return drawGpu(false,config);}
   cancelTimers();stopHistogram();return cpu(failure?'GPU-reservläge · '+failure:preference==='cpu'?'CPU vald':'Detta färgläge använder CPU',limit);
  };
  scheduleRender=function(immediate=false){
-  const config=preference!=='cpu'&&!failure&&workingPreview?configuration38():null;
+  syncPreviewSharpening();const config=preference!=='cpu'&&!failure&&workingPreview?configuration38():null;
   if(!eligible(config)){if(active){active=false;syncView();}return cpuSchedule(immediate);}
   clearTimeout(idle);clearTimeout(histTimer);histSequence++;
   if(immediate){cancelFrame();return drawGpu(false,config);}

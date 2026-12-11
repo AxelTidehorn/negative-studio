@@ -2,7 +2,7 @@ import {readSource} from './helpers/source.mjs';
 import assert from 'node:assert/strict';import vm from 'node:vm';
 import {harness} from './helpers/app-harness.mjs';
 const h=harness(),P=h.context.NSPresentation,E=h.context.NSExportPlan,G=h.context.NSGeometry,K=h.context.NSPixelKernel;
-h.run(`render=()=>{};scheduleRender=()=>{};state={...defaultState(),frame:NSFrameSelection.rectangular(typeof testRegion==='undefined'?{x:0,y:0,w:1,h:1}:testRegion,{status:NSFrameSelection.status.confirmed})};sourceInfo={encoding:'linear'};applyFrameSelection(NSFrameSelection.rectangular({x:0,y:0,w:1,h:1},{status:NSFrameSelection.status.confirmed}));working={width:13,height:11,channels:3,scale:65535,encoding:'linear',data:Uint16Array.from({length:13*11*3},(_,i)=>1000+(i*173)%52000)};workingPreview=CE.preview(working);analyzeLevels();`);
+h.run(`render=()=>{};scheduleRender=()=>{};state={...defaultState(),sharpening:0,frame:NSFrameSelection.rectangular(typeof testRegion==='undefined'?{x:0,y:0,w:1,h:1}:testRegion,{status:NSFrameSelection.status.confirmed})};sourceInfo={encoding:'linear'};applyFrameSelection(NSFrameSelection.rectangular({x:0,y:0,w:1,h:1},{status:NSFrameSelection.status.confirmed}));working={width:13,height:11,channels:3,scale:65535,encoding:'linear',data:Uint16Array.from({length:13*11*3},(_,i)=>1000+(i*173)%52000)};workingPreview=CE.preview(working);analyzeLevels();`);
 const config=JSON.parse(h.run('JSON.stringify(configuration38())'));
 async function worker(im,g,target,corrupt=false,legacy={},colorConfig=config){
  const messages=[],stripes=[];let allocations=0;
