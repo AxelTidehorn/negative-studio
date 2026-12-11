@@ -15,3 +15,9 @@ h.set('hires',im);h.run("render=()=>{};scheduleRender=()=>{};working=workingSour
 const project=JSON.parse(await h.context.savedProject.text());assert.equal(project.frames[0].settings.previewSampling,'area-v1');h.run("readFile=async()=>finishImport('fixture');");
 await h.elements.get('settingsFile').onchange({target:{files:[{text:async()=>JSON.stringify(project)}],value:'x'}});assert.equal(h.run('state.previewSampling'),'area-v1');
 console.log('PASS current area-preview project roundtrip');
+// V2 preview uses the same area filter: point sampling aliased grain and edges.
+{const v2=harness({initialEngine:'v2'}),fine={...image(2800,6,(x,y)=>.1+.6*((x+y)%2)),colorSpace:'rec2020'};v2.context.crypto=globalThis.crypto;v2.set('hires',fine);
+ v2.run("render=()=>{};scheduleRender=()=>{};analyzeLevels=()=>{};state={...defaultState(),engine:'v2'};finishImport('fixture');");
+ const p=v2.run('workingPreview');assert.equal(p.width,1400);assert.equal(v2.run('state.engine'),'v2');assert.ok(v2.context.NSV2Platform.validSource(p));
+ assert.ok(Array.from(p.data).every(v=>Math.abs(v-.4)<1e-6),'V2 preview must average, not point-sample, fine detail');
+ console.log('PASS V2 import preview uses area-v1 and remains a valid V2 source');}
