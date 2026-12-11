@@ -44,3 +44,13 @@ console.log('PASS sparse contaminated coarse cells cannot fabricate zero final d
 const low=negative({rebate:40});for(let y=24;y<488;y++)for(let x=56;x<712;x++){if(x>=96&&x<672&&y>=64&&y<448)continue;if((x*17+y*31)%43===0)low.im.data[(y*768+x)*3+2]=0;}
 const darkResult=M.detect(low.im,low.frame);assert.notEqual(darkResult.status,'safe');assert.ok(darkResult.candidates.some(c=>c.dark[2]>0),'Final re-sampling must expose low-signal pixels missed by coarse screening');
 console.log('PASS low-signal contamination survives aggregation diagnostics and blocks safe classification');
+
+// Real RAF 8983: the top-ranked coarse candidate is a mixed cell. Detection must
+// fall through to the next usable candidate, not report no base at all.
+{const {numericImages}=await import('./helpers/numeric-fixtures.mjs'),fs=await import('node:fs');
+ const im=numericImages()['8983'],q=JSON.parse(fs.readFileSync(new URL('./fixtures/frame-real/annotations.json',import.meta.url)))['_DSF8983.RAF'].quad,xs=q.map(p=>p.x),ys=q.map(p=>p.y);
+ const result=M.detect(im,{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)});
+ assert.equal(result.status,'review',JSON.stringify(result.reasons));assert.equal(result.candidates[0].status,'missing');
+ // Rebate measured by hand at x=.217–.229: [.903,.528,.266]; findBase gives [.906,.526,.263].
+ [.903,.523,.264].forEach((v,c)=>assert.ok(Math.abs(result.measured[c]-v)/v<.02,JSON.stringify(result.measured)));
+ console.log('PASS real RAF 8983 falls through a rejected top candidate to a usable film-base proposal');}
