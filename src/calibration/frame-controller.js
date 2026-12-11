@@ -2,6 +2,15 @@
 'use strict';
 const CE=NSColorEngine;
 let cropDisplayDismissed=false,working=null,workingPreview=null,calibration=null,sourceInfo={encoding:'srgb',label:'sRGB (webbläsare)'},sharedBase=null,sharedLight=null,sharedFlatField=null,cropDrag=null,exportBusy=false;
+// The unsharpened bounded preview stays the base; slider changes re-sharpen only it.
+let previewBase=null,previewSharpen=null;
+function setWorkingPreview(im){previewBase={im,source:working};previewSharpen=null;workingPreview=im;syncPreviewSharpening();}
+// Frame detection must see the unsharpened pixels.
+function analysisPreview(){return previewBase?.source===working&&previewBase.im||workingPreview;}
+function syncPreviewSharpening(){
+ if(!previewBase||previewBase.source!==working||!working)return false;const a=NSSharpen.amount(state);if(a===previewSharpen)return false;
+ workingPreview=a>0?NSSharpen.image(previewBase.im,a):previewBase.im;previewSharpen=a;sourceVersion38++;return true;
+}
 function workingSource(){if(hires)return {width:hires.width,height:hires.height,channels:hires.channels,data:hires.data,bits:hires.bits||16,inputDiagnostics4:sourceInfo.diagnostics4,scale:hires.scale||65535,colorSpace:hires.colorSpace||'srgb',encoding:hires.encoding||sourceInfo.encoding,profile:hires.profile,normalization:hires.normalization||1};return {width:src.width,height:src.height,channels:4,data:src.data,scale:255,encoding:'srgb'};}
 function sourcePixel(im,x,y){return CE.pixel(im,x,y);}
 function calibrationBase(){
@@ -14,13 +23,13 @@ function currentLight(){return lightCompatible()?sharedLight.gains:[1,1,1];}
 function updateCalibrationUI(){syncEngineSelector();$('referenceStatus').textContent=sharedLight?(lightCompatible()?'Gemensam ljuskälla aktiv · ':'Ljuskälla pausad: annan källkodning · ')+sharedLight.name:'Ingen ljuskällereferens';$('rollBaseStatus').textContent=sharedBase?'Gemensam filmbas tillgänglig · '+sharedBase.sourceEncoding:'Ingen gemensam filmbas';$('useRollBase').checked=!!state.useRollBase;$('useRollBase').disabled=!sharedBase;$('sourceStatus').textContent=sourceInfo.label;$('engineMode').value=state.engine;if(typeof updateBasePanel2==='function')updateBasePanel2();}
 finishImport=function(message){
  resetBaseSession();cropDisplayDismissed=false;sourceVersion38++;lastPreview38=null;config38=null;
- working=workingSource();workingPreview=CE.preview(working,1400,state.previewSampling);
+ working=workingSource();setWorkingPreview(CE.preview(working,1400,state.previewSampling));
  $('preview').width=workingPreview.width;$('preview').height=workingPreview.height;$('preview').classList.remove('hidden');$('empty').classList.add('hidden');
  for(const id of ['export','sample','recalc','analyzeLevels'])$(id).disabled=false;
  sampleMode=false;
  const f=roll[activeFrame];
  if(NSFrameSelection.valid(state.frame)&&state.frame.locked)state.frame={...state.frame,sourceDimensions:{width:working.width,height:working.height}};
- else if(!NSFrameSelection.matches(state.frame,working)){const d=CE.detectFrame(workingPreview);applyFrameSelection(NSFrameSelection.detected({...d,sourceDimensions:{width:working.width,height:working.height}},working));}
+ else if(!NSFrameSelection.matches(state.frame,working)){const d=CE.detectFrame(analysisPreview());applyFrameSelection(NSFrameSelection.detected({...d,sourceDimensions:{width:working.width,height:working.height}},working));}
  $('cropInset').value=1;updateCropUI();analyzeLevels();render();setStatus(message+((state.frame?.status!=='pending'&&!!state.frame)?'':' · Filmrutan är osäker – kontrollera och bekräfta bildytan.')+(f&&!NSFileFormats.isRaw(f.file.name)&&state.engine==='calibrated4'&&!NSV2Platform.validSource(working)?' · Standard: V2 kräver RAW eller verifierad linjär Rec.2020-TIFF.':''));
 };
 // Film navigation feedback is presentation-only; no image/export geometry is changed.
@@ -69,7 +78,7 @@ function cropChanged(method='manual',{keepQuad=false}={}){
  saveCrop();updateCropUI();analyzeLevels();scheduleRender(true);saveCurrentFrame();setStatus('Filmrutan har ändrats. Bekräfta bildytan för automatisk analys.');globalThis.FILMLABB_FRAME_REVIEW?.openPending();
 }
 setCropByInset=function(v){if(state.frame?.locked)return;const n=Number(v)/100;applyFrameSelection(NSFrameSelection.rectangular({x:n,y:n,w:1-2*n,h:1-2*n}));updateCropLabel();cropChanged();};
-$('cropAuto').onclick=()=>{if(!workingPreview||cropDrag)return;if(state.frame?.locked){setStatus('Lås upp filmrutan före automatisk detektering.');return;}const d=CE.detectFrame(workingPreview);applyFrameSelection(NSFrameSelection.detected({...d,sourceDimensions:{width:working.width,height:working.height}},working));saveCrop();updateCropUI();analyzeLevels();render();saveCurrentFrame();globalThis.FILMLABB_FRAME_REVIEW?.openPending();};
+$('cropAuto').onclick=()=>{if(!workingPreview||cropDrag)return;if(state.frame?.locked){setStatus('Lås upp filmrutan före automatisk detektering.');return;}const d=CE.detectFrame(analysisPreview());applyFrameSelection(NSFrameSelection.detected({...d,sourceDimensions:{width:working.width,height:working.height}},working));saveCrop();updateCropUI();analyzeLevels();render();saveCurrentFrame();globalThis.FILMLABB_FRAME_REVIEW?.openPending();};
 $('cropReset').onclick=()=>{if(cropDrag)return;if(state.frame?.locked){setStatus('Lås upp filmrutan före återställning.');return;}applyFrameSelection(NSFrameSelection.rectangular({x:0,y:0,w:1,h:1},{origin:'full'}));cropChanged();};
 function confirmFrameSelection(){
  if(!working||cropDrag||rollLoading||exportBusy)return;

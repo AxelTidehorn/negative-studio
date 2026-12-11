@@ -11,6 +11,7 @@ FILMLABB är en statisk webbapp med klassiska scripts och gemensamma sessionsbin
 | `import/source-controller.js`, `import-lifecycle.js` | RAW/TIFF/browserinläsning, jobbägarskap, status, preliminär RAF-positiv |
 | `calibration/frame-detector.js` | Formatoberoende geometriska kandidater och evidens vid två upplösningar |
 | `calibration/frame-selection.js`, `frame-controller.js` | Auktoritativ filmruta och användarens bekräftelse/låsning |
+| `image/sharpen.js` | Fångstskärpa (`source-luma-usm-1`) i källdomänen före motorn |
 | `calibration/source-analysis.js` | Exakt en aktiv motoranalys, från `working` |
 | `calibration/color-analysis.js`, `color-calibration.js`, `standard-controller.js` | Standards nödvändiga log-kanalstatistik, beständig respons och gemensamma tonintervall |
 | `conversion-v2/platform-controller.js` och `platform.js` | V2-käll-/filmbas-/respons-/intentkontrakt och semantisk analyscache |
@@ -80,6 +81,12 @@ Detta är fotografiska prototyper, inte uppmätta emulsioner. `tests/profile-sys
 Decoder-cache är begränsad till aktiv fil och recept; bildbyten har sekvensägarskap och felåterställning. CPU-preview har en aktiv och en senaste väntande uppgift. GPU återanvänder teknisk positiv-cache när endast reglage/profil ändras. Källbyte/fel tömmer relevanta resultat och resurser. Tekniska Float64-tabeller för Standard behålls; gamla fullfärgs-LUT- och referensmotorcachevarianter är borttagna.
 
 Detektorn behåller samma kandidater, scoring, tvåskalekontroll och osäkerhet. Optimeringen flyttar konstanter från pixelloopen, sorterar samma luminanslista en gång, tar bort grann-arrayer i komponentvandring och strömmar maskhypoteser. Färgrymdskonverteringen görs fortfarande separat vid varje upplösning: att återanvända LAB efter annan resampling skulle ändra resultaten.
+
+## Fångstskärpa
+
+`NSSharpen` (`source-luma-usm-1`) skärper källpixlarna före båda motorerna: luminans `r+2g+b` jämförs med en 3×3-binomialoskärpa i log, en mjuk tröskel (0,004) skyddar korn och brus, och samma förstärkning (högst ±0,35 i log) läggs på alla tre kanaler så att kanalkvoter och därmed densitetsförhållanden bevaras. Klippta pixlar lämnas orörda. Reglaget `Skärpa` (0–2, standard 0,8 för nya bilder; gamla projekt utan värdet får 0,8 via bildstandarderna) ligger under Detaljer.
+
+Preview skärps på den begränsade `workingPreview` (en kopia av den oskärpta basen; endast reglaget bygger om den), medan frame-detektering läser den oskärpta basen. Export skärper fullupplöst källa per läst pixel i `NSPixelKernel.prepare`; workerexport får redan skärpta stripes från `NSPresentation.pack` (med radmemo för bilinjära grannar), så worker och huvudtråd ger exakt samma RGB16. Kärnan är 3×3 i respektive upplösning, så previewn visar en grövre radie än exporten. Mängd 0 ger bit-identiska pixlar mot den oskärpta vägen. Kostnad uppmätt i Chromium vid 24 MP: ~2 s extra för export utan fin-rotation, ~2,7 s med.
 
 ## Export och projekt
 

@@ -15,7 +15,7 @@ async function changeEngine(next){
   const pending=chooseFrame(activeFrame,{force:true}),sequence=frameLoadSequence;await pending;
   if(frameLoadSequence!==sequence||roll[activeFrame]!==owner)return;
   if(!working){state=saved;owner.settings=NSProjectSettings.clone(saved);}
- }else if(working){workingPreview=CE.preview(working,1400,state.previewSampling);sourceVersion38++;analyzeLevels();render();}
+ }else if(working){setWorkingPreview(CE.preview(working,1400,state.previewSampling));sourceVersion38++;analyzeLevels();render();}
  syncControls();controls4();saveCurrentFrame();persist();
 }
 $('engineMode').addEventListener('change',e=>{cancelPair4();changeEngine(e.target.value).catch(error=>setStatus(error.message));});

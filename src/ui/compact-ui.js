@@ -3,7 +3,7 @@
 'use strict';
 // Main cards have session-only disclosure state, initialized in workflow-ui.js.
 for(const id of ['gamma','shadow','highlight']){const control=$(id).closest('.control');if(control)$('toneFineControls').append(control);}
-const everyday=['exposure','contrast','highlights','shadows','temperature','tint','saturation','vibrance'];
+const everyday=['exposure','contrast','highlights','shadows','temperature','tint','saturation','vibrance','sharpening'];
 for(const id of everyday){const control=$(id).closest('.control');if(control)$('simpleControls').append(control);}
 function source(el,text){if(globalThis.FILMLABB_I18N)FILMLABB_I18N.source(el,text);else el.textContent=text;}
 const frameTitle=$('frameSettingsGroup').querySelector('summary');

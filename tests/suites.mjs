@@ -7,7 +7,7 @@ export const nodeSuites={
  calibration:['frame-selection.mjs','frame-detection.mjs','frame-analysis-polygon.mjs','image-diagnostics.mjs','film-base2.mjs','film-base2-detection.mjs','film-base2-roll.mjs','check-manual-frame.mjs'],
  import:['tiff-unit-float.mjs','import-recovery.mjs','raw-chain-quality.mjs','raf-preview-io.mjs','check-raw-fixture.mjs','check-raw-support.mjs','flat-field.mjs'],
  geometry:['geometry.mjs','preview-geometry.mjs'],
- export:['presentation-cache.mjs','png-export.mjs','jpeg-export-pixels.mjs','tiff-header.mjs','check-export-plan.mjs','check-tiff-codec.mjs','check-export-tiff-perf.mjs','presentation-sampling.mjs','presentation-worker.mjs','stability-export.mjs'],
+ export:['presentation-cache.mjs','sharpen.mjs','png-export.mjs','jpeg-export-pixels.mjs','tiff-header.mjs','check-export-plan.mjs','check-tiff-codec.mjs','check-export-tiff-perf.mjs','presentation-sampling.mjs','presentation-worker.mjs','stability-export.mjs'],
  performance:['preview-area.mjs','check-preview-performance.mjs'],
  platform:['v2-platform-state.mjs','test-infrastructure.mjs','ui-i18n.mjs','stability-cache.mjs']
 };

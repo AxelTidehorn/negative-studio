@@ -76,6 +76,9 @@ const rows=[
 ["TIFF 16-bit · full upplösning", "TIFF 16-bit · full resolution", "TIFF 16 bits · pleine résolution", "TIFF 16 bits · resolución completa", "TIFF 16-Bit · volle Auflösung"],
 ["Beskär till filmrutan", "Crop to film frame", "Recadrer au cadre du film", "Recortar al fotograma", "Auf Filmrahmen zuschneiden"],
 ["Lyster","Vibrance","Vibrance","Intensidad","Dynamik"],
+["Skärpa","Sharpening","Netteté","Nitidez","Schärfe"],
+["Detaljer","Detail","Détails","Detalles","Details"],
+["Ogiltig skärpa.","Invalid sharpening.","Netteté non valide.","Nitidez no válida.","Ungültige Schärfe."],
 ["Förstärker främst svagt och måttligt mättade färger.","Primarily enhances weakly and moderately saturated colors.","Renforce surtout les couleurs peu ou modérément saturées.","Realza principalmente los colores poco o moderadamente saturados.","Verstärkt vor allem schwach und mäßig gesättigte Farben."],
 
 ["Luminans","Luminance","Luminance","Luminancia","Luminanz"],
