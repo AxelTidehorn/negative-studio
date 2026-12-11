@@ -19,6 +19,7 @@ uniform mat3 uV2DensityMatrix,uV2Matrix;
 uniform float uV2Exposure;
 const float V2_LN10=${Math.LN10};
 const vec3 V2_W=${vec(V.weights)};
+const float V2_PRINT_PIVOT=${Math.log(R.printRecipe.pivot/(1-R.printRecipe.pivot))};
 // Stable expm1 near zero; exp(x)-1 otherwise loses thin-negative information.
 float v2expm1(float x){if(abs(x)<.01)return x*(1.0+x*(.5+x*(1.0/6.0+x*(1.0/24.0+x/120.0))));return exp(x)-1.0;}
 float v2logexpm1(float x){if(x<=0.0)return -1e30;if(x>1.0)return x+log(1.0-pow(10.0,-x))/V2_LN10;return log(v2expm1(x*V2_LN10))/V2_LN10;}
@@ -39,13 +40,15 @@ vec3 v2display(vec3 p){
  if(uV2Output==1){float target=peak<=.8?peak:.8+.2*(-v2expm1(-(peak-.8)/.2));return peak>0.0?q*target/peak:vec3(0.0);}
  float start=max(${R.outputRecipe.knee},y),tail=1.0-start,target=peak<=start?peak:start+tail*(-v2expm1(-(peak-start)/tail)),upper=peak>y?(target-y)/(peak-y):1.0;
  q=vec3(y)+(q-vec3(y))*upper;
- if(uV2Output==3){
+ if(uV2Output>=3){
   float hi=max(q.r,max(q.g,q.b)),low=min(q.r,min(q.g,q.b)),s=hi>0.0?(hi-low)/(hi+low):0.0;
   float color=smoothstep(.04,.14,s)*(1.0-smoothstep(.55,.85,s)),mid=smoothstep(.02,.12,y)*(1.0-smoothstep(.40,.65,y));
   float gain=1.0+${R.presentationRecipe.saturation}*color*mid-${R.presentationRecipe.highlightChroma}*smoothstep(.30,.60,y)*(1.0-smoothstep(.10,.30,s));
   if(gain>1.0){float bound=1e30;for(int c=0;c<3;c++){if(q[c]>y)bound=min(bound,(1.0-y)/(q[c]-y));else if(q[c]<y)bound=min(bound,y/(y-q[c]));}float room=max(0.0,bound-1.0),delta=gain-1.0;gain=room>0.0?1.0+delta/(1.0+delta/room):1.0;}
   q=vec3(y)+(q-vec3(y))*gain;
- }return q;
+ }
+ if(uV2Output==4)for(int c=0;c<3;c++)q[c]=q[c]<=0.0?0.0:q[c]>=1.0?1.0:1.0/(1.0+exp(-(V2_PRINT_PIVOT+${R.printRecipe.contrast}*(log(q[c]/(1.0-q[c]))-V2_PRINT_PIVOT))));
+ return q;
 }
 vec3 v2technical(vec3 j){
  vec3 d=vec3(v2density(j.r,0),v2density(j.g,1),v2density(j.b,2)),v;

@@ -60,5 +60,5 @@ assert.equal(changed.intent.tone,'luminance-photographic-2');assert.deepEqual(ch
 assert.equal(P.prepare(im,{...input,photographic:false,previous:recipe}).intent.tone,'luminance-reinhard-1');
 assert.equal(P.prepare(im,{...input,photographic:true,previous:recipe}).intent.tone,'luminance-photographic-1');
 assert.equal(P.prepare(im,{...input,photographic:undefined}).intent.tone,'luminance-matched-D-1','fresh automatic V2 uses approved D');
-assert.equal(P.prepare(im,{...input,photographic:undefined}).intent.output,R.presentationRecipe.version);
+assert.equal(P.prepare(im,{...input,photographic:undefined}).intent.output,R.printRecipe.version);
 console.log('PASS opt-in photographic color: qualified global anchor, intensity-invariant chromatic ratios, unchanged luminance/tone/technical response, explicit fallback, historical PR45/neutral, versioned persistence, all view modes and fast/scalar parity and applied-model diagnostics');

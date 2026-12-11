@@ -25,7 +25,7 @@ function areaDescriptor(area){
  const automatic=valid&&!invalidPolygon&&area.status==='estimated'&&area.method==='application-frame'&&Number.isFinite(area.confidence)&&area.confidence>=.67&&area.confidence<=1;return {region:valid?{x:r.x,y:r.y,w:r.w,h:r.h}:{...fullRegion},status:invalidPolygon?'invalid':valid&&area.status==='confirmed'?'confirmed':automatic?'estimated':valid?'unconfirmed':area?'invalid':'missing',method:valid&&area.status==='confirmed'?'manual-frame':automatic?'application-frame':'unconfirmed-frame',confidence:invalidPolygon?0:automatic?area.confidence:valid&&area.status==='confirmed'?1:0,...(polygon?{polygon}:{})};
 }
 function algorithmFor(k,options={}){const a=options.algorithmVersion??(k.calibration.version===3?2:1);if(!(a===1&&k.calibration.version===2||[2,3].includes(a)&&k.calibration.version===3))throw Error('V2_ALGORITHM_INVALID');return a;}
-function analysisKey(k,options={}){const algorithm=algorithmFor(k,options),output=options.output??outputRecipe.version;if(algorithm===3&&![outputRecipe.version,presentationRecipe.version].includes(output))throw Error('OUTPUT_RECIPE_INVALID');return JSON.stringify({version:exposureRecipeFor(k.calibration).version,colorVersion:balanceRecipeFor(algorithm).version,colorMode:options.colorMode==='identity'?'identity':'auto',source:k.source,base:{domain:k.base.domain,rgb:k.base.rgb,measured:k.base.origin!=='prior'},calibration:k.calibration,area:areaDescriptor(options.analysisArea),maskMode:options.maskMode==='all'?'all':'content',...(algorithm===3?{algorithmVersion:3,outputVersion:output}:{}),...(options.approvedD?{toneVersion:'matched-shoulder-D-1'}:{}),...(options.photographic?{photographic:photographicRecipeFor(options.photographic).version}:{})});}
+function analysisKey(k,options={}){const algorithm=algorithmFor(k,options),output=options.output??outputRecipe.version;if(algorithm===3&&![outputRecipe.version,presentationRecipe.version,printRecipe.version].includes(output))throw Error('OUTPUT_RECIPE_INVALID');return JSON.stringify({version:exposureRecipeFor(k.calibration).version,colorVersion:balanceRecipeFor(algorithm).version,colorMode:options.colorMode==='identity'?'identity':'auto',source:k.source,base:{domain:k.base.domain,rgb:k.base.rgb,measured:k.base.origin!=='prior'},calibration:k.calibration,area:areaDescriptor(options.analysisArea),maskMode:options.maskMode==='all'?'all':'content',...(algorithm===3?{algorithmVersion:3,outputVersion:output}:{}),...(options.approvedD?{toneVersion:'matched-shoulder-D-1'}:{}),...(options.photographic?{photographic:photographicRecipeFor(options.photographic).version}:{})});}
 // Public fingerprint is opaque; exact signatures stay private in the worker.
 function fingerprint(text){let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619)>>>0;return 'analysis-'+hash.toString(16);}
 function exposureFromStatistics({p50,p60,p99,samples=0,validFraction=0,areaStatus='missing',areaConfidence=0}={},recipe=exposureRecipe){
@@ -157,6 +157,13 @@ function present(p,out=[0,0,0]){
  if(gain>1){const bound=Math.min(r>y?(1-y)/(r-y):r<y?y/(y-r):Infinity,g>y?(1-y)/(g-y):g<y?y/(y-g):Infinity,b>y?(1-y)/(b-y):b<y?y/(y-b):Infinity),room=Math.max(0,bound-1),delta=gain-1;gain=room>0?1+delta/(1+delta/room):1;}
  out[0]=y+(r-y)*gain;out[1]=y+(g-y)*gain;out[2]=y+(b-y)*gain;return out;
 }
+// Print revision for new images: per-channel logit contrast around 18 % in
+// linear display light, like a paper curve: toe, shoulder and chroma from
+// contrast. Per channel on purpose; a luminance-only curve keeps the flat look.
+const printRecipe=V.freeze({version:'photographic-print-1',contrast:1.35,pivot:.18});
+const printPivot=Math.log(printRecipe.pivot/(1-printRecipe.pivot));
+const printChannel=v=>v<=0?0:v>=1?1:1/(1+Math.exp(-(printPivot+printRecipe.contrast*(Math.log(v/(1-v))-printPivot))));
+function print(p,out=[0,0,0]){const r=printChannel(p[0]),g=printChannel(p[1]),b=printChannel(p[2]);out[0]=r;out[1]=g;out[2]=b;return out;}
 function displayNeutral(p){
  let q=matrix.map(r=>r.reduce((s,v,k)=>s+v*p[k],0)),y=Math.max(0,.2126*q[0]+.7152*q[1]+.0722*q[2]);
  if(y>=1)return [1,1,1];
@@ -165,11 +172,11 @@ function displayNeutral(p){
  return q.map(v=>y+(v-y)*upper);
 }
 function outputVersion(intent,mode='auto'){
- if(intent?.algorithmVersion===3){if(![outputRecipe.version,presentationRecipe.version].includes(intent.output))throw Error('OUTPUT_RECIPE_INVALID');return mode==='auto'?(intent.output===presentationRecipe.version?3:2):1;}
+ if(intent?.algorithmVersion===3){if(![outputRecipe.version,presentationRecipe.version,printRecipe.version].includes(intent.output))throw Error('OUTPUT_RECIPE_INVALID');return mode==='auto'?(intent.output===printRecipe.version?4:intent.output===presentationRecipe.version?3:2):1;}
  if(intent?.output!==undefined)throw Error('OUTPUT_RECIPE_INVALID');return 1;
 }
-const output=(p,intent)=>{const version=outputVersion(intent);return version===3?present(displayNeutral(p)):version===2?displayNeutral(p):display(p);};
+const output=(p,intent)=>{const version=outputVersion(intent);return version===4?print(present(displayNeutral(p))):version===3?present(displayNeutral(p)):version===2?displayNeutral(p):display(p);};
 const encode=v=>v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055;
 function view(p,intent,mode='auto'){if(mode==='technical')return display(p);if(mode==='fixed')return display(toneOnly(p,{...intent,exposure:0}));if(mode==='auto')return output(render(p,intent),intent);throw Error('VIEW_MODE_INVALID');}
-root.NSV2Render={approvedDRecipe,sceneExposure,toneFactor,matchedFactor,photographicRecipe,photographicColorRecipe,photographicRecipeFor,photographicVersion,photographic,photographicScale,balanceRecipe,balanceRecipe2,balanceRecipeFor,outputRecipe,presentationRecipe,present,outputVersion,output,displayNeutral,estimateBalance,prepareBalance,balance,toneOnly,trustedArea,exposureRecipe,reconstructionExposureRecipe,exposureRecipeFor,exposureFromStatistics,areaDescriptor,analysisKey,matrix,view,analyze,analyzeWithMask,render,display,encode,quantile};
+root.NSV2Render={approvedDRecipe,sceneExposure,toneFactor,matchedFactor,photographicRecipe,photographicColorRecipe,photographicRecipeFor,photographicVersion,photographic,photographicScale,balanceRecipe,balanceRecipe2,balanceRecipeFor,outputRecipe,presentationRecipe,present,printRecipe,printChannel,print,outputVersion,output,displayNeutral,estimateBalance,prepareBalance,balance,toneOnly,trustedArea,exposureRecipe,reconstructionExposureRecipe,exposureRecipeFor,exposureFromStatistics,areaDescriptor,analysisKey,matrix,view,analyze,analyzeWithMask,render,display,encode,quantile};
 })(globalThis);
