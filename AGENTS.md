@@ -15,7 +15,7 @@ A static, offline-capable browser app that converts photographed film negatives 
 Image pipeline (one active image, up to five in the queue):
 
 1. **Import** `src/import/` — RAW via LibRaw worker (protected sRGB or linear Rec.2020 recipe), TIFF codec with ICC/encoding handling, browser images. Job ownership/cancellation lives in `source-controller.js` + `import-lifecycle.js`. The RAF embedded-JPEG preview is display-only and must never feed analysis or export.
-2. **Frame + film base** `src/calibration/` — `frame-detector.js` proposes a quad; `settings.frame` is the single authoritative frame state (pending/automatic/confirmed, locked). Pending proposals must not authorize V2 scene analysis. Film-base references are separate from subject pixels.
+2. **Frame + film base** `src/calibration/` — `frame-detector.js` proposes a quad; `settings.frame` is the single authoritative frame state (pending/automatic/confirmed, locked). Pending proposals are analysed provisionally (area status `provisional`) and re-analysed on confirmation; only invalid/missing areas fall back. Film-base references are separate from subject pixels.
 3. **Conversion — exactly two engines** selected in `src/app/settings.js` / `engine-controller.js`:
    - **V2/D** (`'v2'`, default for compatible RAW): `src/conversion-v2/` — density reconstruction, base normalization, scene exposure/balance, approved "D" tone model. `fast.js` is the compiled per-pixel kernel, `gpu.js` its GLSL twin.
    - **Standard** (`'calibrated4'`): log-transmission calibration in `src/calibration/color-*.js` + `src/color/render-core.js`.

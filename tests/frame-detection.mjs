@@ -37,11 +37,11 @@ assert.notEqual(h.run('state.v2Recipe.intent.id'),before);assert.ok(h.run('v2Ana
 const saved=h.run('JSON.stringify(frameRegion())');h.run("state.frame.locked=true;$('cropAuto').onclick();");assert.equal(h.run('JSON.stringify(frameRegion())'),saved);
 console.log('PASS actual manual frame change reanalyzes V2; locked frame is not overwritten');
 
-// Uncertain geometry must not silently choose a film-base sample outside it.
+// A pending proposal is used provisionally for the automatic base; confirmation re-measures.
 h.run(`state.frame={...state.frame,status:NSFrameSelection.status.pending};state.noBase=false;state.auto=true;delete state.filmBaseVersion;v2AutomaticCache=null;v2LastSource=null;globalThis.baseCalls=0;CE.findBase=()=>{baseCalls++;return {measured:[.82,.30,.11],kind:'auto-region'};};preparePlatformV2();`);
-assert.equal(h.run('baseCalls'),0);assert.equal(h.run('state.v2Recipe.base.origin'),'prior');
-h.run('confirmFrameSelection();');assert.ok(h.run('baseCalls')>0);assert.equal(h.run('state.v2Recipe.base.origin'),'measured');assert.equal(h.run('state.v2Recipe.base.source'),'automatic-platform');
-console.log('PASS uncertain area cannot auto-select film base; confirmed geometry still enables the existing automatic base path');
+assert.equal(h.run('baseCalls'),1);assert.equal(h.run('state.v2Recipe.base.origin'),'measured');assert.equal(h.run('state.v2Recipe.base.source'),'automatic-platform');
+h.run('globalThis.baseCalls=0;confirmFrameSelection();');assert.ok(h.run('baseCalls')>0);assert.equal(h.run('state.v2Recipe.base.origin'),'measured');assert.equal(h.run('state.v2Recipe.base.source'),'automatic-platform');
+console.log('PASS pending area measures a provisional automatic base; confirmed geometry re-runs the automatic base path');
 }
 {
 let count=0;

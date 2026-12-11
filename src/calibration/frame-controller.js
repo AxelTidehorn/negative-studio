@@ -75,7 +75,7 @@ function cropChanged(method='manual',{keepQuad=false}={}){
   const options={sourceDimensions:working?{width:working.width,height:working.height}:undefined};
   applyFrameSelection(keepQuad?NSFrameSelection.create(quad,options):NSFrameSelection.rectangular(frameRegion(),options));
  }
- saveCrop();updateCropUI();analyzeLevels();scheduleRender(true);saveCurrentFrame();setStatus('Filmrutan har ändrats. Bekräfta bildytan för automatisk analys.');globalThis.FILMLABB_FRAME_REVIEW?.openPending();
+ saveCrop();updateCropUI();analyzeLevels();scheduleRender(true);saveCurrentFrame();setStatus('Filmrutan har ändrats. Analysen är preliminär tills du bekräftar bildytan.');globalThis.FILMLABB_FRAME_REVIEW?.openPending();
 }
 setCropByInset=function(v){if(state.frame?.locked)return;const n=Number(v)/100;applyFrameSelection(NSFrameSelection.rectangular({x:n,y:n,w:1-2*n,h:1-2*n}));updateCropLabel();cropChanged();};
 $('cropAuto').onclick=()=>{if(!workingPreview||cropDrag)return;if(state.frame?.locked){setStatus('Lås upp filmrutan före automatisk detektering.');return;}const d=CE.detectFrame(analysisPreview());applyFrameSelection(NSFrameSelection.detected({...d,sourceDimensions:{width:working.width,height:working.height}},working));saveCrop();updateCropUI();analyzeLevels();render();saveCurrentFrame();globalThis.FILMLABB_FRAME_REVIEW?.openPending();};

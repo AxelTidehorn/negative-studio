@@ -9,7 +9,9 @@ const exposureRecipe=V.freeze({version:'robust-p60-highlight-1',target:.25,highl
 // Chosen on development RAFs 04/05/06; a photographic prior, not a neutral chart.
 const reconstructionExposureRecipe=V.freeze({...exposureRecipe,version:'robust-p60-highlight-2',target:.8,highlightCeiling:16});
 const exposureRecipeFor=c=>c?.version===3?reconstructionExposureRecipe:exposureRecipe;
-const trustedArea=area=>area?.status==='confirmed'||area?.status==='estimated'&&area.confidence>=.67;
+// A pending frame proposal is used provisionally: a near-correct proposal beats the
+// guaranteed-wrong 0 EV/prior-base fallback. Confirmation replaces it.
+const trustedArea=area=>area?.status==='confirmed'||area?.status==='provisional'||area?.status==='estimated'&&area.confidence>=.67;
 const fullRegion={x:0,y:0,w:1,h:1};
 // Optional convex polygon is an analysis selection in normalized source space,
 // not another image transform. Reconstruction, balance and D-tone stay unchanged.
@@ -22,7 +24,7 @@ function polygonContains(p,x,y){return p.every((v,i)=>{const b=p[(i+1)%4];return
 function areaDescriptor(area){
  const r=area?.region,valid=r&&['x','y','w','h'].every(c=>Number.isFinite(r[c]))&&r.x>=0&&r.y>=0&&r.w>0&&r.h>0&&r.x+r.w<=1.000001&&r.y+r.h<=1.000001;
  const polygon=valid&&area.polygon!==undefined?analysisPolygon(area.polygon,r):null,invalidPolygon=area?.polygon!==undefined&&!polygon;
- const automatic=valid&&!invalidPolygon&&area.status==='estimated'&&area.method==='application-frame'&&Number.isFinite(area.confidence)&&area.confidence>=.67&&area.confidence<=1;return {region:valid?{x:r.x,y:r.y,w:r.w,h:r.h}:{...fullRegion},status:invalidPolygon?'invalid':valid&&area.status==='confirmed'?'confirmed':automatic?'estimated':valid?'unconfirmed':area?'invalid':'missing',method:valid&&area.status==='confirmed'?'manual-frame':automatic?'application-frame':'unconfirmed-frame',confidence:invalidPolygon?0:automatic?area.confidence:valid&&area.status==='confirmed'?1:0,...(polygon?{polygon}:{})};
+ const automatic=valid&&!invalidPolygon&&area.status==='estimated'&&area.method==='application-frame'&&Number.isFinite(area.confidence)&&area.confidence>=.67&&area.confidence<=1,provisional=valid&&!invalidPolygon&&area.status==='provisional';return {region:valid?{x:r.x,y:r.y,w:r.w,h:r.h}:{...fullRegion},status:invalidPolygon?'invalid':valid&&area.status==='confirmed'?'confirmed':automatic?'estimated':provisional?'provisional':valid?'unconfirmed':area?'invalid':'missing',method:valid&&area.status==='confirmed'?'manual-frame':automatic?'application-frame':provisional?'provisional-frame':'unconfirmed-frame',confidence:invalidPolygon?0:automatic?area.confidence:valid&&area.status==='confirmed'?1:0,...(polygon?{polygon}:{})};
 }
 function algorithmFor(k,options={}){const a=options.algorithmVersion??(k.calibration.version===3?2:1);if(!(a===1&&k.calibration.version===2||[2,3].includes(a)&&k.calibration.version===3))throw Error('V2_ALGORITHM_INVALID');return a;}
 function analysisKey(k,options={}){const algorithm=algorithmFor(k,options),output=options.output??outputRecipe.version;if(algorithm===3&&![outputRecipe.version,presentationRecipe.version,printRecipe.version].includes(output))throw Error('OUTPUT_RECIPE_INVALID');return JSON.stringify({version:exposureRecipeFor(k.calibration).version,colorVersion:balanceRecipeFor(algorithm).version,colorMode:options.colorMode==='identity'?'identity':'auto',source:k.source,base:{domain:k.base.domain,rgb:k.base.rgb,measured:k.base.origin!=='prior'},calibration:k.calibration,area:areaDescriptor(options.analysisArea),maskMode:options.maskMode==='all'?'all':'content',...(algorithm===3?{algorithmVersion:3,outputVersion:output}:{}),...(options.approvedD?{toneVersion:'matched-shoulder-D-1'}:{}),...(options.photographic?{photographic:photographicRecipeFor(options.photographic).version}:{})});}

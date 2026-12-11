@@ -23,7 +23,7 @@ function preparePlatformV2(){
  const previous=state.v2Recipe;
  state.v2Recipe=NSV2Platform.prepare(working,{sourceKey,recipe:sourceInfo.rawMetadata,capture:{session:state.captureSession2||'local-session',recipe:{domain:sourceInfo.domain,options:sourceInfo.rawMetadata?.options||null},whiteBalance:sourceInfo.whiteBalance||null,flatField:working.flatField||null},measurement,area:v2Area(),previous});
  if(state.v2Recipe.intent.id!==previous?.intent.id)v2AnalysisCount++;
- v2LastSource=working;v2LastKey=key;config38=null;
+ v2LastSource=working;v2LastKey=key;config38=null;if(typeof v2Status==='function')v2Status();
 }
 // Manual base warnings are advisory in V2, exactly as in its existing lab.
 const measureBeforeV2=FM2.measure;
