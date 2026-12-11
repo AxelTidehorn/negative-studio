@@ -203,7 +203,7 @@ function create(canvas){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,v2&&mode!=='negative'?positiveTexture:texture);
   gl.uniform2f(location('uSourceSize'),im.width,im.height);gl.uniform2f(location('uOutputSize'),width,height);i('uSource',0);
   const edit=NSEditing2.version(c.opts.editVersion)===2?NSEditing2.prepare(c.opts,!!c.monochrome):null;
-  const a=v2?{light:[1,1,1],base:[1,1,1],response:{offset:[0,0,0],span:[1,1,1]},lo:0,span:1}:c.cal.beta4,o=edit?{...c.opts,...NSEditing2.neutral}:c.opts,parameters=NSColorParameters.prepare(edit?{...c,opts:o}:c),look=NSProfiles.compile(c.look,!!c.monochrome);
+  const a=v2?{light:[1,1,1],base:[1,1,1],response:{offset:[0,0,0],span:[1,1,1]},lo:0,span:1}:c.cal.beta4,o=edit?{...c.opts,...NSEditing2.neutral}:c.opts,parameters=NSColorParameters.prepare(edit?{...c,opts:o}:c),look=NSProfiles.compile(c.look,!!c.monochrome,NSProfiles.baseFor(c));
   i('uEdit2',edit?1:0);i('uV2Positive',v2&&mode!=='negative'?1:0);
   if(edit){i('uEditIdentity',edit.identity?1:0);v('uEditGains',edit.gains);f('uEditSaturation',edit.saturation);f('uEditVibrance',edit.vibrance);f('uEditKnee',edit.knee);gl.uniform4fv(location('uEditCurve[0]'),edit.tone.coefficients.flat());}
   v('uLight',a.light);v('uBase',a.base);v('uOffset',a.response.offset);v('uResponseSpan',a.response.span);

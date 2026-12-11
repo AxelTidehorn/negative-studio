@@ -51,3 +51,13 @@ for(const file of ['conversion-v2/core','conversion-v2/render','conversion-v2/fa
 const base=[.8,.43,.21],image={width:31,height:19,channels:3,scale:1,encoding:'linear',colorSpace:'rec2020',data:Float32Array.from({length:31*19*3},(_,i)=>base[i%3]*10**(-(.1+2*Math.floor(i/3)/(31*19))))},recipe=NSV2Platform.prepare(image,{sourceKey:'uneven-base-monochrome',capture:{session:'test',recipe:{decoder:'fixture'}},measurement:{measured:base,kind:'manual-region'},area:{region:{x:0,y:0,w:1,h:1},status:'confirmed'}}),config={kind:'v2',v2:recipe,opts:{...E.neutral,editVersion:2},look:{id:'neutral',strength:0},monochrome:false},colorKernel=NSPixelKernel.compile(config),monoKernel=NSPixelKernel.compile({...config,monochrome:true});let last=-1;
 for(let n=0;n<100;n++){const input=base.map(v=>v*10**(-(.1+n/50))),positive=colorKernel.pixel(input),gray=monoKernel.pixel(input),Y=E.W.reduce((a,w,k)=>a+w*E.decode(positive[k]),0);assert.equal(gray[0],gray[1]);assert.equal(gray[1],gray[2]);assert.ok(Math.abs(E.decode(gray[0])-Y)<1e-13);assert.ok(gray[0]>=last-1e-14);last=gray[0];}
 console.log('PASS profile operator 2',JSON.stringify({cases}),'17³ gamut, exact Neutral/zero, strength mix, monotone gray luminance, hue continuity, mono from positive linear luminance, strict catalogue validation');
+// Print base: interior contrast scaled, endpoints kept, monotone; flat base and baseFor routing unchanged.
+globalThis.NSV2Render={printRecipe:{version:'photographic-print-1'}};
+assert.equal(P.baseFor({kind:'v2',v2:{intent:{output:'photographic-print-1'}}}),'print');assert.equal(P.baseFor({kind:'v2',v2:{intent:{output:'photographic-finish-1'}}}),'flat');assert.equal(P.baseFor({kind:'calibrated4'}),'flat');
+assert.throws(()=>P.compile({id:ids[0],strength:1},false,'bogus'),/PROFILE_BASE_INVALID/);
+for(const id of ids){const p=NSProfileCatalog.profiles[id],t=P.toneFor(p,'print'),a=p.tone[0],b=p.tone[8];assert.deepEqual(P.toneFor(p,'flat'),p.tone);assert.equal(t[0],a);assert.equal(t[8],b);
+ for(let i=1;i<9;i++){assert.ok(t[i]>=t[i-1]);const line=a+(b-a)*E.X[i];assert.ok(Math.abs((t[i]-line)-P.PRINT_TONE*(p.tone[i]-line))<1e-15);}
+ const flat=P.compile({id,strength:1},false),print=P.compile({id,strength:1},false,'print');assert.equal(print.base,'print');assert.deepEqual(flat.pixel([.5,.4,.3]),P.compile({id,strength:1}).pixel([.5,.4,.3]));
+ if(p.tone.some((v,i)=>Math.abs(v-(a+(b-a)*E.X[i]))>1e-9))assert.notDeepEqual(print.pixel([.5,.4,.3]),flat.pixel([.5,.4,.3]));}
+delete globalThis.NSV2Render;
+console.log('PASS profile print base: endpoints kept, interior contrast ×'+P.PRINT_TONE+', monotone, flat base exact');

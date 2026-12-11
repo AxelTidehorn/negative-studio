@@ -13,8 +13,14 @@ function validateDefinition(p){
 }
 function hueValue(rows,h,column){h=(h%360+360)%360;let k=rows.length-1;for(let i=0;i<rows.length-1;i++)if(h>=rows[i][0]&&h<rows[i+1][0]){k=i;break;}const next=(k+1)%rows.length,a=rows[k][0],b=rows[next][0]+(next===0?360:0),x=h<a?h+360:h,t=(1-Math.cos(Math.PI*(x-a)/(b-a)))/2;return rows[k][column]+t*(rows[next][column]-rows[k][column]);}
 function chromaValue(values,L){let k=0;while(k<5&&L>X[k+1])k++;const t=clamp((L-X[k])/(X[k+1]-X[k]));return values[k]+t*(values[k+1]-values[k]);}
-function compile(selection={id:'neutral',strength:1},monochrome=false){
- const chosen=validate(selection,monochrome),id=monochrome?'neutral':chosen.id,E=root.NSEditing2,p=id==='neutral'?null:validateDefinition(root.NSProfileCatalog.profiles[id]),tone=p?E.curve(p.tone):null;
+// Profiles were designed on a flat display base. On V2's photographic print base the
+// print curve already supplies contrast, so only the profile's contrast between its own
+// black/white endpoints is scaled; fades and white points stay as designed.
+const PRINT_TONE=.5;
+function baseFor(c){return c?.kind==='v2'&&c.v2?.intent?.output===root.NSV2Render?.printRecipe?.version?'print':'flat';}
+function toneFor(p,base){if(base==='flat')return p.tone;if(base!=='print')throw Error('PROFILE_BASE_INVALID');const X=root.NSEditing2.X,t=p.tone,a=t[0],b=t[t.length-1];return t.map((v,i)=>{const line=a+(b-a)*X[i];return line+PRINT_TONE*(v-line);});}
+function compile(selection={id:'neutral',strength:1},monochrome=false,base='flat'){
+ const chosen=validate(selection,monochrome),id=monochrome?'neutral':chosen.id,E=root.NSEditing2,p=id==='neutral'?null:validateDefinition(root.NSProfileCatalog.profiles[id]),tone=p?E.curve(toneFor(p,base)):null;
  const identity=!monochrome&&(!p||chosen.strength===0);
  function pixel(encoded){
   if(identity)return encoded;
@@ -30,7 +36,7 @@ function compile(selection={id:'neutral',strength:1},monochrome=false){
   const q=E.gamut(E.rgb([L1,(cs*lab[1]-sn*lab[2])*k+sw*p.shadow[0]+hw*p.highlight[0],(sn*lab[1]+cs*lab[2])*k+sw*p.shadow[1]+hw*p.highlight[1]]),.1).map(E.encode);
   return encoded.map((v,k)=>v+chosen.strength*(q[k]-v));
  }
- return {id,strength:chosen.strength,monochrome,identity,operator:monochrome?root.NSProfileCatalog.monochrome.operator:VERSION,revision:p?.revision||1,tone,pixel,parameters:p};
+ return {id,strength:chosen.strength,monochrome,identity,base,operator:monochrome?root.NSProfileCatalog.monochrome.operator:VERSION,revision:p?.revision||1,tone,pixel,parameters:p};
 }
 // Reuses the Editing 2.0 GLSL matrices and transfer functions in the same pass.
 const glsl=`
@@ -63,5 +69,5 @@ vec3 lookPositive(vec3 encoded){
  return encoded+uLookStrength*(q-encoded);
 }
 `;
-root.NSProfiles={VERSION,validate,validateDefinition,compile,hueValue,chromaValue,glsl};
+root.NSProfiles={VERSION,PRINT_TONE,validate,validateDefinition,baseFor,toneFor,compile,hueValue,chromaValue,glsl};
 })(globalThis);

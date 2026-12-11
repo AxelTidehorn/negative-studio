@@ -20,7 +20,7 @@ function compile(c){
   return {technical:base.technical,finish:p=>edit.pixel(base.finish(p)),pixel:p=>edit.pixel(base.pixel(p))};
  }
  if(!['calibrated4','v2'].includes(c.kind))throw Error('UNSUPPORTED_CONVERSION_ENGINE');
- const o=c.opts,look=NSProfiles.compile(c.look,!!c.monochrome),parameters=NSColorParameters.prepare(c),ev=parameters.exposureGain,
+ const o=c.opts,look=NSProfiles.compile(c.look,!!c.monochrome,NSProfiles.baseFor(c)),parameters=NSColorParameters.prepare(c),ev=parameters.exposureGain,
  gains=parameters.gains,invGamma=parameters.inverseGamma,range=parameters.displayRange,sat=parameters.saturation,
  variant=colorVariant4(o.colorMode4),confidence=c.kind==='calibrated4'&&variant!=='original'?lowSignal4(c):null,
  lowStart=confidence?.start,
