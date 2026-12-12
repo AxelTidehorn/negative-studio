@@ -169,7 +169,7 @@ function create(canvas){
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()!==gl.NO_ERROR){gl.bindFramebuffer(gl.FRAMEBUFFER,null);throw Error('V2_GPU_FLOAT_TARGET_ALLOCATION');}
   try{
    gl.viewport(0,0,im.width,im.height);gl.useProgram(reconstructionProgram);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);i('uSource',0);i('uV2Probe',probe?1:0);
-   i('uV2Calibration',p.version);i('uV2Balance',p.balance?1:0);i('uV2Photo',p.photo);i('uV2Output',p.output);f('uV2Exposure',p.exposure);
+   i('uV2Calibration',p.version);i('uV2Balance',p.balance?1:0);i('uV2Photo',p.photo);i('uV2Output',p.output);f('uV2Exposure',p.exposure);f('uV2Flare',p.flare);
    for(const [name,value]of [['BaseHi',p.baseHi],['BaseLo',p.baseLo],['LogBase',p.logBase],['LogFloor',p.logFloor],['Slope',p.slope],['Reference',p.reference],['Norm',p.norm],['Offset',p.offset],['Knots',p.knots]])v('uV2'+name,value);
    gl.uniform3fv(location('uV2Gain[0]'),p.gains.flat());
    for(const [name,m]of [['DensityMatrix',p.densityMatrix],['Matrix',p.matrix]])gl.uniformMatrix3fv(location('uV2'+name),false,[0,1,2].flatMap(col=>m.map(row=>row[col])));
