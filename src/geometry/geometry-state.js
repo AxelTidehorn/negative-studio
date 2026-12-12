@@ -16,7 +16,7 @@ function setQueueCropExportToFrame(value){
  if(rollLoading||exportBusy||rollingExport)throw Error('Kön är upptagen.');
  rollShared.cropExportToFrame=value;$('cropExport').checked=value;
 }
-function exportGeometrySnapshot(im,opts=state,region=frameRegion()){
+function exportGeometrySnapshot(im,opts=state,region=exportFrameRegion()){
  const model=roll[activeFrame]?geometryForFrame(roll[activeFrame],opts):NSGeometry.create(opts.rotation||0);
  return {region:{...region},crop:rollShared.cropExportToFrame,rotation:opts.rotation,g:NSPresentation.plan(im,model,rollShared.cropExportToFrame,region)};
 }
