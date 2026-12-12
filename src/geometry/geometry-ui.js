@@ -18,7 +18,7 @@
  function current(){const f=roll[activeFrame];return f?geometryForFrame(f,state,frameRegion()):NSGeometry.create(state.rotation||0);}
  function plan(context=!!mode){
   if(!working)return null;const g=current(),W=working.width,H=working.height;
-  const p=context?NSGeometry.contextTransform(W,H,g):NSGeometry.compositionTransform(W,H,g,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:frameRegion()});
+  const p=context?NSGeometry.contextTransform(W,H,g):NSGeometry.compositionTransform(W,H,g,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:exportFrameRegion()});
   return {...p,sourceWidth:W,sourceHeight:H,model:g};
  }
  function layout(p){
@@ -43,10 +43,10 @@
  function points(ps){return ps.map(p=>p.x+','+p.y).join(' ');}
  function rectPoints(p,crop){const L=Math.max(working.width,working.height),t=NSGeometry.transform(working.width,working.height,p.model.rotation);return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>t.inverse({x:(crop.cx+x*crop.w/2)*L,y:(crop.cy+y*crop.h/2)*L}));}
  function drawOverlay(p,v){
-  const key=JSON.stringify([sourceVersion38,p.area,p.model,mode,grid,v.width,v.height,v.scale,v.ox,v.oy,frameRegion(),state.frame,state.cropVisible,state.frame?.locked,rollShared.cropExportToFrame,lineStart,lineEnd]);
+  const key=JSON.stringify([sourceVersion38,p.area,p.model,mode,grid,v.width,v.height,v.scale,v.ox,v.oy,exportFrameRegion(),state.frame,state.cropVisible,state.frame?.locked,rollShared.cropExportToFrame,lineStart,lineEnd]);
   if(key===overlayKey)return;overlayKey=key;
   handles.replaceChildren();handles.setAttribute('viewBox',`0 0 ${v.width} ${v.height}`);overlay.replaceChildren();overlay.setAttribute('viewBox',`0 0 ${v.width} ${v.height}`);
-  const effective=NSGeometry.effectiveComposition(working.width,working.height,p.model,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:frameRegion()}).crop;
+  const effective=NSGeometry.effectiveComposition(working.width,working.height,p.model,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:exportFrameRegion()}).crop;
   const corners=rectPoints(p,effective).map(s=>v.toView(s));
   if(grid){for(const f of [1/3,2/3]){const lerp=(a,b)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f});for(const [a,b]of [[lerp(corners[0],corners[1]),lerp(corners[3],corners[2])],[lerp(corners[0],corners[3]),lerp(corners[1],corners[2])]])svg('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y},'grid-line');}}
   if(mode==='frame'&&state.cropVisible!==false){
@@ -74,7 +74,7 @@
   if(colorSource!==workingPreview||colorVersion!==sourceVersion38)return;
   const t=performance.now(),{width,height}=NSPreviewPresentation.dimensions(p,colorSize,failed?cpuLimit:1400);
   const exact=!mode&&p.model.rotation.fineDegrees===0&&p.model.compositionCrop===null&&!rollShared.cropExportToFrame;
-  const bounds=mode?NSGeometry.pixelBounds(working.width,working.height,null):NSGeometry.pixelBounds(working.width,working.height,rollShared.cropExportToFrame?frameRegion():null);
+  const bounds=mode?NSGeometry.pixelBounds(working.width,working.height,null):NSGeometry.pixelBounds(working.width,working.height,rollShared.cropExportToFrame?exportFrameRegion():null);
   try{if(presenter&&!failed){presenter.draw(p,width,height,bounds,display==='split',exact);canvas.hidden=false;fallback.hidden=true;}else{
    if(!cpuImage)return;const r=NSPreviewPresentation.cpu(cpuImage,p,width,height,bounds,negativeImage,exact);fallback.width=r.width;fallback.height=r.height;fallback.getContext('2d').putImageData(new ImageData(r.data,r.width,r.height),0,0);fallback.hidden=false;canvas.hidden=true;metrics.cpuPasses++;
   }}catch(e){const wasFailed=failed;metrics.lastError=e.message;failed=true;canvas.hidden=true;if(!wasFailed)ensureCpu();else setStatus('Förhandsvisning: '+e.message);return;}
@@ -152,8 +152,8 @@
  globalThis.FILMLABB_FRAME_REVIEW=Object.freeze({refresh:refreshFrameReview,openPending:openPendingFrame});
  $('geometryDone').onclick=()=>setMode(null);
  $('geometryTools').addEventListener('toggle',()=>{if(!$('geometryTools').open&&(mode==='composition'||mode==='straighten'))setMode(null);});
- $('compositionEnabled').onchange=e=>{if(busy())return;let g=current();const c=e.target.checked?NSGeometry.effectiveComposition(working.width,working.height,g,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:frameRegion()}).crop:null;g=NSGeometry.withComposition(g,c);commit(g);setMode(c?'composition':null);};
- $('compositionEdit').onclick=()=>{if(busy())return;const g=current();if(!g.compositionCrop)commit(NSGeometry.withComposition(g,NSGeometry.effectiveComposition(working.width,working.height,g,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:frameRegion()}).crop));setMode('composition');};
+ $('compositionEnabled').onchange=e=>{if(busy())return;let g=current();const c=e.target.checked?NSGeometry.effectiveComposition(working.width,working.height,g,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:exportFrameRegion()}).crop:null;g=NSGeometry.withComposition(g,c);commit(g);setMode(c?'composition':null);};
+ $('compositionEdit').onclick=()=>{if(busy())return;const g=current();if(!g.compositionCrop)commit(NSGeometry.withComposition(g,NSGeometry.effectiveComposition(working.width,working.height,g,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:exportFrameRegion()}).crop));setMode('composition');};
  $('compositionReset').onclick=()=>{if(busy())return;commit(NSGeometry.withComposition(current(),null));setMode(null);};
  $('straighten').onclick=()=>{if(!busy())setMode(mode==='straighten'?null:'straighten');};
  $('thirdsGrid').onchange=e=>{grid=e.target.checked;try{localStorage.setItem('filmlabb-thirds',String(grid));}catch{}queue();};
@@ -178,7 +178,7 @@
   if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();e.stopImmediatePropagation();dragPoint=null;
   const p=plan(),s=viewPoint(e,p),t=NSGeometry.transform(working.width,working.height,p.model.rotation),r=t.forward(s),L=Math.max(working.width,working.height);
   if(mode==='straighten'){lineStart=lineEnd=s;drag={id:e.pointerId,kind:'line',source:working};}
-  else drag={id:e.pointerId,kind:'crop',part,start:{x:r.x/L,y:r.y/L},crop:NSGeometry.effectiveComposition(working.width,working.height,p.model,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:frameRegion()}).crop,source:working};
+  else drag={id:e.pointerId,kind:'crop',part,start:{x:r.x/L,y:r.y/L},crop:NSGeometry.effectiveComposition(working.width,working.height,p.model,{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:exportFrameRegion()}).crop,source:working};
   picture.setPointerCapture(e.pointerId);queue();
  },true);
  picture.addEventListener('pointermove',e=>{
@@ -186,7 +186,7 @@
   const p=plan(),s=viewPoint(e,p);if(drag.kind==='line'){lineEnd=s;queue();return;}
   const t=NSGeometry.transform(working.width,working.height,p.model.rotation),r=t.forward(s),L=Math.max(working.width,working.height),dx=r.x/L-drag.start.x,dy=r.y/L-drag.start.y,c=drag.crop;
   // Only the dragged corner/edge/body moves; the boundary clamps just the blocked motion.
-  const crop=NSGeometry.dragComposition(working.width,working.height,p.model,c,drag.part,{x:dx,y:dy},{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:frameRegion()});
+  const crop=NSGeometry.dragComposition(working.width,working.height,p.model,c,drag.part,{x:dx,y:dy},{cropExportToFrame:rollShared.cropExportToFrame,analysisFrame:exportFrameRegion()});
   roll[activeFrame].geometry=NSGeometry.withComposition(p.model,crop);controls();queue(true);
  },true);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])picture.addEventListener(type,finishDrag,true);

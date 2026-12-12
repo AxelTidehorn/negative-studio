@@ -23,10 +23,13 @@ function rectangular(r,options={}){return {...create(rectangle(r),options),recta
 function detected(d,im){const credible=D.validRecord(d)&&D.validQuad(d.quad),quad=credible?d.quad:rectangle({x:0,y:0,w:1,h:1});return create(quad,{origin:credible?'detector':'full',status:credible&&d.analysisSafe?'automatic':'pending',analysisQuad:credible&&D.validQuad(d.analysisQuad)?d.analysisQuad:quad,detection:D.validRecord(d)?d:undefined,sourceDimensions:{width:im.width,height:im.height}});}
 function matches(s,im){return valid(s)&&(!im||!s.sourceDimensions||s.sourceDimensions.width===im.width&&s.sourceDimensions.height===im.height);}
 function region(s){return s?.rectangle?{...s.rectangle}:D.validQuad(s?.quad)?D.bounds(s.quad):{x:0,y:0,w:1,h:1};}
+// Export/composition bounds: the largest axis-aligned rectangle inside a slightly tilted
+// quad (2nd-smallest..2nd-largest x/y), so crop-to-frame never includes rebate wedges.
+function exportRegion(s){if(s?.rectangle||!D.validQuad(s?.quad))return region(s);const x=s.quad.map(p=>p.x).sort((a,b)=>a-b),y=s.quad.map(p=>p.y).sort((a,b)=>a-b),r={x:x[1],y:y[1],w:x[2]-x[1],h:y[2]-y[1]};return r.w>0&&r.h>0?r:region(s);}
 function area(s){const r=region(s);if(!valid(s))return {region:r,status:'unconfirmed'};
  // Keep rectangular sampling exactly equivalent to the established contract.
  const rectangular=rectangle(r).every(p=>s.analysisQuad.some(q=>Math.abs(p.x-q.x)<1e-12&&Math.abs(p.y-q.y)<1e-12));
  return {region:r,status:s.status==='pending'?'provisional':'confirmed',...(s.status==='pending'||rectangular?{}:{polygon:copy(s.analysisQuad)})};
 }
-root.NSFrameSelection=Object.freeze({status:Object.freeze({confirmed:"confirmed",pending:"pending",automatic:"automatic"}),rectangle,rectangular,create,detected,valid,matches,region,area});
+root.NSFrameSelection=Object.freeze({status:Object.freeze({confirmed:"confirmed",pending:"pending",automatic:"automatic"}),rectangle,rectangular,create,detected,valid,matches,region,exportRegion,area});
 })(globalThis);
