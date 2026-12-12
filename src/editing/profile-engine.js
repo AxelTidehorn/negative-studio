@@ -17,7 +17,7 @@ function chromaValue(values,L){let k=0;while(k<5&&L>X[k+1])k++;const t=clamp((L-
 // print curve already supplies contrast, so only the profile's contrast between its own
 // black/white endpoints is scaled; fades and white points stay as designed.
 const PRINT_TONE=.5;
-function baseFor(c){return c?.kind==='v2'&&c.v2?.intent?.output===root.NSV2Render?.printRecipe?.version?'print':'flat';}
+function baseFor(c){return c?.kind==='v2'&&root.NSV2Render?.isPrint(c.v2?.intent?.output)?'print':'flat';}
 function toneFor(p,base){if(base==='flat')return p.tone;if(base!=='print')throw Error('PROFILE_BASE_INVALID');const X=root.NSEditing2.X,t=p.tone,a=t[0],b=t[t.length-1];return t.map((v,i)=>{const line=a+(b-a)*X[i];return line+PRINT_TONE*(v-line);});}
 function compile(selection={id:'neutral',strength:1},monochrome=false,base='flat'){
  const chosen=validate(selection,monochrome),id=monochrome?'neutral':chosen.id,E=root.NSEditing2,p=id==='neutral'?null:validateDefinition(root.NSProfileCatalog.profiles[id]),tone=p?E.curve(toneFor(p,base)):null;

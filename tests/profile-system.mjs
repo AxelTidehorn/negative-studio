@@ -52,8 +52,8 @@ const base=[.8,.43,.21],image={width:31,height:19,channels:3,scale:1,encoding:'l
 for(let n=0;n<100;n++){const input=base.map(v=>v*10**(-(.1+n/50))),positive=colorKernel.pixel(input),gray=monoKernel.pixel(input),Y=E.W.reduce((a,w,k)=>a+w*E.decode(positive[k]),0);assert.equal(gray[0],gray[1]);assert.equal(gray[1],gray[2]);assert.ok(Math.abs(E.decode(gray[0])-Y)<1e-13);assert.ok(gray[0]>=last-1e-14);last=gray[0];}
 console.log('PASS profile operator 2',JSON.stringify({cases}),'17³ gamut, exact Neutral/zero, strength mix, monotone gray luminance, hue continuity, mono from positive linear luminance, strict catalogue validation');
 // Print base: interior contrast scaled, endpoints kept, monotone; flat base and baseFor routing unchanged.
-globalThis.NSV2Render={printRecipe:{version:'photographic-print-1'}};
-assert.equal(P.baseFor({kind:'v2',v2:{intent:{output:'photographic-print-1'}}}),'print');assert.equal(P.baseFor({kind:'v2',v2:{intent:{output:'photographic-finish-1'}}}),'flat');assert.equal(P.baseFor({kind:'calibrated4'}),'flat');
+globalThis.NSV2Render={isPrint:o=>o==='photographic-print-1'||o==='photographic-print-2'};
+assert.equal(P.baseFor({kind:'v2',v2:{intent:{output:'photographic-print-1'}}}),'print');assert.equal(P.baseFor({kind:'v2',v2:{intent:{output:'photographic-print-2'}}}),'print');assert.equal(P.baseFor({kind:'v2',v2:{intent:{output:'photographic-finish-1'}}}),'flat');assert.equal(P.baseFor({kind:'calibrated4'}),'flat');
 assert.throws(()=>P.compile({id:ids[0],strength:1},false,'bogus'),/PROFILE_BASE_INVALID/);
 for(const id of ids){const p=NSProfileCatalog.profiles[id],t=P.toneFor(p,'print'),a=p.tone[0],b=p.tone[8];assert.deepEqual(P.toneFor(p,'flat'),p.tone);assert.equal(t[0],a);assert.equal(t[8],b);
  for(let i=1;i<9;i++){assert.ok(t[i]>=t[i-1]);const line=a+(b-a)*E.X[i];assert.ok(Math.abs((t[i]-line)-P.PRINT_TONE*(p.tone[i]-line))<1e-15);}

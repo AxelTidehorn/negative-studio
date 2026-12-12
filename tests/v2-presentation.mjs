@@ -13,7 +13,7 @@ const mid=[.32,.22,.14],r=R.present(mid);assert.ok(Math.max(...r)-Math.min(...r)
 const pale=[.65,.64,.68],h=R.present(pale);assert.ok(Math.max(...h)-Math.min(...h)<Math.max(...pale)-Math.min(...pale));
 assert.ok(R.present([.1,.3,.12])[1]>R.present([.1,.3,.12])[0]);assert.ok(R.present([.1,.12,.15])[2]>R.present([.1,.12,.15])[0]);
 const im={width:48,height:36,channels:3,scale:1,encoding:'linear',colorSpace:'rec2020',data:Float32Array.from({length:48*36*3},()=>.005+random()*.5)},area={region:{x:0,y:0,w:1,h:1},status:'confirmed'},input={sourceKey:'presentation',capture:{session:'test',recipe:{decoder:'synthetic'}},measurement:{measured:[.8,.45,.2],kind:'manual-region',status:'review'},area},fresh=P.prepare(im,input);
-assert.equal(fresh.intent.output,R.printRecipe.version);assert.equal(fresh.intent.tone,'luminance-matched-D-1');P.validate(fresh);
+assert.equal(fresh.intent.output,R.printRecipe2.version);assert.equal(fresh.intent.tone,'luminance-matched-D-1');P.validate(fresh);
 const historical=P.prepare(im,{...input,photographic:false});assert.equal(historical.intent.output,R.outputRecipe.version);
 assert.deepEqual(fresh.calibration,historical.calibration);assert.deepEqual(fresh.base.rgb,historical.base.rgb);assert.deepEqual(fresh.intent.colorCorrection,historical.intent.colorCorrection);assert.equal(fresh.intent.analysis.exposure.candidateVersion,'scene-distribution-1');
 for(const intent of [historical.intent,R.photographic(historical.intent),R.photographic(historical.intent,2)]){
@@ -23,7 +23,9 @@ for(const intent of [historical.intent,R.photographic(historical.intent),R.photo
 }
 const k=V.compile(fresh.source,fresh.base,fresh.calibration),fast=F.compile(k,fresh.intent),out=new Float64Array(3);
 for(let i=0;i<im.data.length;i+=33){const j=V.read(im,i);fast.pixel(...j,out);const ref=R.view(k.pixel(j).positive,fresh.intent);out.forEach((v,c)=>close(v,ref[c]));}
-const changed=P.prepare(im,{...input,previous:fresh,measurement:{...input.measurement,measured:[.81,.45,.2]}});assert.equal(changed.intent.output,R.printRecipe.version);
+const changed=P.prepare(im,{...input,previous:fresh,measurement:{...input.measurement,measured:[.81,.45,.2]}});assert.equal(changed.intent.output,R.printRecipe2.version);assert.equal(fresh.intent.analysis.exposure.recipe.version,R.printExposureRecipe.version);assert.ok(Math.abs(R.printExposureRecipe.target-.8/Math.SQRT2)<1e-15);
+// A saved print-1 recipe re-analysed keeps print-1 and its original exposure target.
+const old1={...fresh,intent:{...fresh.intent,output:R.printRecipe.version}},again=P.prepare(im,{...input,previous:old1,measurement:{...input.measurement,measured:[.81,.45,.2]}});assert.equal(again.intent.output,R.printRecipe.version);assert.equal(again.intent.analysis.exposure.recipe.version,'robust-p60-highlight-2');assert.ok(Math.abs((again.intent.analysis.exposure.requestedEV-changed.intent.analysis.exposure.requestedEV)-.5)<1e-12);
 // Saved photographic-finish-1 recipes keep exactly their historical pixels.
 const finish={...fresh.intent,output:R.presentationRecipe.version},kept=P.prepare(im,{...input,previous:V.freeze({...fresh,intent:finish,analysisSignature:''}),measurement:{...input.measurement,measured:[.81,.45,.2]}});assert.equal(kept.intent.output,R.presentationRecipe.version);
 for(let i=0;i<im.data.length;i+=75){const p=k.pixel(V.read(im,i)).positive;assert.deepEqual(R.view(p,finish),R.present(R.displayNeutral(R.render(p,finish))));assert.deepEqual(R.view(p,fresh.intent),R.print(R.present(R.displayNeutral(R.render(p,fresh.intent)))));}
