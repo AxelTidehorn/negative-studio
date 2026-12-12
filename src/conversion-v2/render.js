@@ -60,10 +60,14 @@ function sceneExposure(statistics,recipe){
 // A bounded positive-domain hypothesis, never a film-response calibration.
 const balanceRecipe=V.freeze({version:'neutral-anchor-bands-1',binEV:.18,maxAnchorSpanEV:1.75,maxAnchorAxisEV:1.25,maxCorrectionEV:.6,strength:.85,minSupport:32,minTiles:4,minDiversity:.15,maxBandDifferenceEV:.65});
 const balanceRecipe2=V.freeze({...balanceRecipe,version:'neutral-anchor-bands-2',dominantAxisEV:.30,dominantTiles:8,dominantSupport:.65,dominantDispersionEV:.40,terminalBand:[.90,.985],terminalAxisEV:.25});
-const balanceRecipeFor=algorithm=>algorithm===3?balanceRecipe2:balanceRecipe;
+// A highlight anchor confined to few tiles (a large wall) is trusted fully when the
+// independent midtone anchor agrees with it on both axes.
+const balanceRecipe3=V.freeze({...balanceRecipe2,version:'neutral-anchor-bands-3',corroborationEV:.25});
+const balanceRecipeFor=algorithm=>algorithm===3?balanceRecipe3:balanceRecipe;
 const identityBalance=(reason,recipe=balanceRecipe)=>({version:1,kind:'identity',status:'prior',recipeVersion:recipe.version,reason,gains:[[1,1,1],[1,1,1],[1,1,1]],knots:[0,1,2],evidence:[]});
 function estimateBalance(positive,luma,mask,cols,rows,area,enabled=true,recipe=balanceRecipe){
- const balanceRecipe=recipe,adaptive=recipe.version==='neutral-anchor-bands-2';
+ const balanceRecipe=recipe,adaptive=['neutral-anchor-bands-2','neutral-anchor-bands-3'].includes(recipe.version);
+ const correction=(u,v,confidence)=>{const raw=[-u,0,-v],center=raw[0]*.2627+raw[1]*.678+raw[2]*.0593;return raw.map(c=>Math.max(-balanceRecipe.maxCorrectionEV,Math.min(balanceRecipe.maxCorrectionEV,(c-center)*balanceRecipe.strength*confidence)));};
  if(!enabled)return identityBalance('EXPLICIT_IDENTITY',balanceRecipe);
  if(!trustedArea(area))return identityBalance('ANALYSIS_AREA_UNCONFIRMED',balanceRecipe);
  const points=[];for(let i=0;i<mask.length;i++)if(mask[i]){const p=positive.subarray(i*3,i*3+3),u=Math.log2(p[0]/p[1]),v=Math.log2(p[2]/p[1]);if(Number.isFinite(u)&&Number.isFinite(v)&&luma[i]>0){const x=((i%cols+.5)/cols-area.region.x)/area.region.w,y=((Math.floor(i/cols)+.5)/rows-area.region.y)/area.region.h;points.push({u,v,y:luma[i],tile:Math.min(3,Math.max(0,Math.floor(y*4)))*4+Math.min(3,Math.max(0,Math.floor(x*4)))});}}
@@ -80,10 +84,12 @@ function estimateBalance(positive,luma,mask,cols,rows,area,enabled=true,recipe=b
   const dominantNeutral=adaptive&&diversity<balanceRecipe.minDiversity&&Math.max(Math.abs(u),Math.abs(v))<=balanceRecipe.dominantAxisEV&&tiles>=balanceRecipe.dominantTiles&&best.count>=pool.length*balanceRecipe.dominantSupport&&['u','v'].every(axis=>quantile(best.members.map(p=>p[axis]),.95)-quantile(best.members.map(p=>p[axis]),.05)<=balanceRecipe.dominantDispersionEV);
   const other=candidates.find(c=>{if(c.count<best.count*.8)return false;const cu=quantile(c.members.map(p=>p.u),.5),cv=quantile(c.members.map(p=>p.v),.5);return Math.max(Math.abs(cu-u),Math.abs(cv-v))>.6;});
   if(tiles<balanceRecipe.minTiles||(diversity<balanceRecipe.minDiversity&&!dominantNeutral)||other)return {status:'missing',reason:other?'AMBIGUOUS_NEUTRAL_CLUSTERS':tiles<balanceRecipe.minTiles?'LOCALIZED_COLOR_ANCHOR':'DOMINANT_COLOR_AMBIGUITY',support:best.count,tiles,diversity};
-  const confidence=Math.min(1,tiles/8)*Math.min(1,best.count/Math.max(1,pool.length*.25))*(dominantNeutral?1:Math.min(1,diversity/.25)),raw=[-u,0,-v],center=raw[0]*.2627+raw[1]*.678+raw[2]*.0593,ev=raw.map(c=>Math.max(-balanceRecipe.maxCorrectionEV,Math.min(balanceRecipe.maxCorrectionEV,(c-center)*balanceRecipe.strength*confidence)));
+  const confidence=Math.min(1,tiles/8)*Math.min(1,best.count/Math.max(1,pool.length*.25))*(dominantNeutral?1:Math.min(1,diversity/.25)),ev=correction(u,v,confidence);
   return {status:'estimated',logRatios:[u,v],EV:ev,gain:ev.map(v=>2**v),support:best.count,tiles,diversity,confidence,band:[low,high],...(adaptive?{dominantNeutral}:{})};
  }
- const mid=anchor(.30,.75),originalHigh=anchor(.70,.97),terminal=adaptive?anchor(...balanceRecipe.terminalBand):null;
+ const mid=anchor(.30,.75),originalHigh=anchor(.70,.97),measured=adaptive?anchor(...balanceRecipe.terminalBand):null;
+ const corroborated=balanceRecipe.corroborationEV&&measured?.status==='estimated'&&measured.confidence<1&&mid.status==='estimated'&&mid.logRatios.every((v,c)=>Math.abs(v-measured.logRatios[c])<=balanceRecipe.corroborationEV);
+ const terminal=corroborated?(ev=>({...measured,EV:ev,gain:ev.map(v=>2**v),measuredConfidence:measured.confidence,confidence:1,corroborated:true}))(correction(...measured.logRatios,1)):measured;
  // Retain the historical anchor if the narrow highlight pool is unsupported
  // or conflicts with the midtone evidence.
  const useTerminal=terminal?.status==='estimated'&&(mid.status!=='estimated'||!mid.logRatios.some((v,c)=>Math.abs(v-terminal.logRatios[c])>balanceRecipe.maxBandDifferenceEV));
@@ -180,5 +186,5 @@ function outputVersion(intent,mode='auto'){
 const output=(p,intent)=>{const version=outputVersion(intent);return version===4?print(present(displayNeutral(p))):version===3?present(displayNeutral(p)):version===2?displayNeutral(p):display(p);};
 const encode=v=>v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055;
 function view(p,intent,mode='auto'){if(mode==='technical')return display(p);if(mode==='fixed')return display(toneOnly(p,{...intent,exposure:0}));if(mode==='auto')return output(render(p,intent),intent);throw Error('VIEW_MODE_INVALID');}
-root.NSV2Render={approvedDRecipe,sceneExposure,toneFactor,matchedFactor,photographicRecipe,photographicColorRecipe,photographicRecipeFor,photographicVersion,photographic,photographicScale,balanceRecipe,balanceRecipe2,balanceRecipeFor,outputRecipe,presentationRecipe,present,printRecipe,printChannel,print,outputVersion,output,displayNeutral,estimateBalance,prepareBalance,balance,toneOnly,trustedArea,exposureRecipe,reconstructionExposureRecipe,exposureRecipeFor,exposureFromStatistics,areaDescriptor,analysisKey,matrix,view,analyze,analyzeWithMask,render,display,encode,quantile};
+root.NSV2Render={approvedDRecipe,balanceRecipe3,sceneExposure,toneFactor,matchedFactor,photographicRecipe,photographicColorRecipe,photographicRecipeFor,photographicVersion,photographic,photographicScale,balanceRecipe,balanceRecipe2,balanceRecipeFor,outputRecipe,presentationRecipe,present,printRecipe,printChannel,print,outputVersion,output,displayNeutral,estimateBalance,prepareBalance,balance,toneOnly,trustedArea,exposureRecipe,reconstructionExposureRecipe,exposureRecipeFor,exposureFromStatistics,areaDescriptor,analysisKey,matrix,view,analyze,analyzeWithMask,render,display,encode,quantile};
 })(globalThis);
