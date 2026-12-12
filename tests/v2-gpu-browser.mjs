@@ -17,7 +17,7 @@ try{
   for(const [algorithm,photo,finish,custom] of (extended?[[1,0,false],[2,0,false],[3,0,false],[3,1,false],[3,2,false],[3,2,true],[3,2,true,true],[3,undefined,true]]:[[3,2,true,true],[3,undefined,true]])){
    const prepared=P.prepare(im,{sourceKey:'gpu-fixture',recipe:{decoder:'fixture',version:'1'},capture:{session:'test',recipe:{decoder:'fixture'}},measurement:{measured:custom?[.7,.52,.18]:rgb,kind:'manual-region',status:'review'},area:{region:{x:0,y:0,w:1,h:1},status:'confirmed'},algorithmVersion:algorithm,calibration:custom?{...NSConversionV2.clone(NSConversionV2.latestPrior),id:'gpu-custom-test',revision:2,offset:[.05,-.02,.03],matrix:[[1,.03,-.01],[-.02,1,.02],[.01,-.02,1]],responses:[{kind:'base-zero-exponential',slope:1.2,referenceDensity:.9},{kind:'base-zero-exponential',slope:1.6,referenceDensity:1.1},{kind:'base-zero-exponential',slope:1.8,referenceDensity:1}]}:algorithm===1?NSConversionV2.prior:NSConversionV2.latestPrior,photographic:photo});
    const recipe=finish&&photo!==undefined?{...prepared,intent:{...prepared.intent,output:NSV2Render.presentationRecipe.version}}:prepared;
-   if(photo===undefined&&recipe.intent.output!==NSV2Render.printRecipe.version)throw Error('PRINT_DEFAULT_MISSING');
+   if(photo===undefined&&recipe.intent.output!==NSV2Render.printRecipe2.version)throw Error('PRINT_DEFAULT_MISSING');
    if(photo===undefined&&recipe.intent.tone!=='luminance-matched-D-1')throw Error('APPROVED_D_DEFAULT_MISSING');
    const c0={...base,v2:recipe};lastConfig=c0;const positive=K.v2PositiveImage(im,c0,{cache:false});
    for(const profile of ['neutral','film.kodak-gold-200','film.kodak-ektar-100','mono.neutral'])for(let edit=0;edit<adjustments.length;edit++){
