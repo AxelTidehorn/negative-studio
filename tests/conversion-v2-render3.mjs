@@ -29,6 +29,15 @@ const estimate=(p,recipe)=>R.estimateBalance(p.positive,p.luma,p.mask,cols,rows,
 assert.equal(estimate(near,R.balanceRecipe).kind,'identity');const balanced=estimate(near,R.balanceRecipe2);assert.equal(balanced.kind,'neutral-anchor-bands');assert.ok(balanced.evidence.some(e=>e.dominantNeutral));
 assert.equal(estimate(colored,R.balanceRecipe2).kind,'identity','saturated dominant blue is not a neutral reference');
 const a=estimate(fallback,R.balanceRecipe),b=estimate(fallback,R.balanceRecipe2);assert.equal(b.terminal.selected,false);assert.deepEqual(b.gains,a.gains,'unsupported terminal pool keeps original high anchor');
+// A bright near-neutral wall in one tile column: spatially limited, so its confidence is
+// tiles/8. A midtone anchor agreeing within .25 EV restores full confidence (recipe 3 only).
+function wall(midV){const positive=new Float64Array(n*3),luma=new Float64Array(n),mask=new Uint8Array(n).fill(1);for(let i=0;i<n;i++){
+ const x=i%cols,inWall=x<20,y=inWall?.85+.05*((i*13)%97)/97:.03+.4*((i*29)%101)/101,p=inWall?[2**-.1,1,2**-.25]:i%5<3?[2**-.1,1,2**midV]:i%2?[1.8,.6,.25]:[.25,1.2,.4],k=y/V.luminance(p);positive.set(p.map(v=>v*k),i*3);luma[i]=y;
+ }return {positive,luma,mask};}
+const agree=wall(-.3),old2=estimate(agree,R.balanceRecipe2).terminal,new3=estimate(agree,R.balanceRecipe3).terminal;
+assert.ok(old2.selected&&old2.confidence<1&&!old2.corroborated);assert.ok(new3.selected&&new3.corroborated);assert.equal(new3.confidence,1);assert.equal(new3.measuredConfidence,old2.confidence);
+assert.ok(new3.EV[2]>old2.EV[2]&&new3.EV[2]<=R.balanceRecipe3.maxCorrectionEV,'corroborated wall corrects the blue deficit more fully');
+const differ=estimate(wall(-.7),R.balanceRecipe3).terminal;assert.ok(differ.selected&&!differ.corroborated&&differ.confidence<1,'disagreeing midtones keep the spatial confidence');
 for(let i=0;i<n;i+=37){const p=Array.from(near.positive.subarray(i*3,i*3+3));close(V.luminance(R.balance(p,{...next,colorCorrection:balanced})),V.luminance(p));}
 for(const mode of ['auto','technical','fixed']){
  const fast=F.compile(k,next,{viewMode:mode});for(let i=0;i<im.data.length;i+=39){const p=V.read(im,i),expected=R.view(k.pixel(p).positive,next,mode);fast.pixel(...p,scratch);scratch.forEach((v,c)=>close(v,expected[c]));}
