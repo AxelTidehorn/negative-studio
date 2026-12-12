@@ -8,15 +8,16 @@ if(typeof document.addEventListener==='function'){
  }
 }
 const $=id=>document.getElementById(id);
-const controls=[['exposure','Exponering',-2,2,.05,0,' EV'],['contrast','Kontrast',.5,1.7,.02,1,'×'],['temperature','Varm / kall',-35,35,1,0,''],['tint','Grön / magenta',-35,35,1,0,''],['saturation','Färgmättnad',0,1.8,.02,1,'×'],['vibrance','Lyster',-100,100,1,0,''],['shadow','Svartpunkt',0,.12,.005,.015,''],['highlight','Vitpunkt',.85,1,.005,.99,''],['gamma','Mellantoner',.65,1.6,.025,1,'×'],['shadows','Skuggor',-100,100,1,0,''],['highlights','Högdagrar',-100,100,1,0,''],['sharpening','Skärpa',0,2,.05,.8,'']];
+const controls=[['exposure','Exponering',-2,2,.05,0,' EV'],['contrast','Kontrast',.5,1.7,.02,1,'×'],['temperature','Varm / kall',-35,35,1,0,''],['tint','Grön / magenta',-35,35,1,0,''],['saturation','Färgmättnad',0,1.8,.02,1,'×'],['vibrance','Lyster',-100,100,1,0,''],['shadow','Svartpunkt',0,.12,.005,.015,''],['highlight','Vitpunkt',.85,1,.005,.99,''],['gamma','Mellantoner',.65,1.6,.025,1,'×'],['shadows','Skuggor',-100,100,1,0,''],['highlights','Högdagrar',-100,100,1,0,''],['sharpening','Skärpa',0,2,.05,.8,''],['dust','Dammborttagning',0,1,.05,0,'']];
 const defaultState=NSProjectSettings.imageDefaults;
 let analyzeLevels,finishImport,chooseFrame,setCropByInset,render,scheduleRender,technicalPositive,exportTiff,exportFrameTiff,jpegBytes;
 let state=NSProjectSettings.newImageDefaults(),src=null,hires=null,display='positive',sampleMode=false,fullWidth=0,fullHeight=0;
 const clamp=(x,min=0,max=255)=>Math.max(min,Math.min(max,x));
 // Each slider has a visually centered neutral position, even for asymmetric physical ranges.
 // Its data model stays in the original units for compatibility with saved projects.
-function sliderToUI(value,min,max,neutral){const v=clamp(Number(value),min,max);return v<=neutral?(neutral===min?500:500*(v-min)/(neutral-min)):(neutral===max?500:500+500*(v-neutral)/(max-neutral));}
-function sliderFromUI(position,min,max,step,neutral){const t=Number(position),v=t<=500?min+(neutral-min)*t/500:neutral+(max-neutral)*(t-500)/500;return clamp(Math.round(v/step)*step,min,max);}
+// Strength controls (neutral at min) use the whole track; the rest centre their neutral.
+function sliderToUI(value,min,max,neutral){const v=clamp(Number(value),min,max);if(neutral===min)return 1000*(v-min)/(max-min);return v<=neutral?(neutral===min?500:500*(v-min)/(neutral-min)):(neutral===max?500:500+500*(v-neutral)/(max-neutral));}
+function sliderFromUI(position,min,max,step,neutral){const t=Number(position),v=neutral===min?min+(max-min)*t/1000:t<=500?min+(neutral-min)*t/500:neutral+(max-neutral)*(t-500)/500;return clamp(Math.round(v/step)*step,min,max);}
 function setSliderPosition(id){const cfg=controls.find(c=>c[0]===id);if(cfg)$(id).value=sliderToUI(state[id],cfg[2],cfg[3],cfg[5]);}
 for(const [id,label,min,max,step,val,unit] of controls){const div=document.createElement('div');div.className='control';div.innerHTML=`<label for="${id}">${label}<output id="${id}Value"></output></label><input id="${id}" type="range" min="0" max="1000" step="1" aria-label="${label}" style="--neutral:50%">`;$( ['exposure','contrast','temperature','tint','saturation','vibrance','shadows','highlights','gamma','sharpening'].includes(id) ? 'simpleControls' : 'controls').append(div);setSliderPosition(id);$(id).addEventListener('input',()=>{state[id]=sliderFromUI($(id).value,min,max,step,val);updateValues();
 scheduleRender();schedulePersist()});$(id).addEventListener('change',()=>{scheduleRender(true);persist()})}

@@ -55,15 +55,15 @@ function coordinates(g,target,x,y,out){
  const s=g.point(x,y,target),b=g.bounds,u=Math.max(b.x0,Math.min(b.x1-1,s.x-.5)),v=Math.max(b.y0,Math.min(b.y1-1,s.y-.5));
  out[0]=Math.floor(u);out[1]=Math.floor(v);out[2]=Math.min(b.x1-1,out[0]+1);out[3]=Math.min(b.y1-1,out[1]+1);out[4]=u-out[0];out[5]=v-out[1];
 }
-function pack(im,g,target,y,count,sharpen=0){
- if(!g.presentation&&!sharpen)return NSExportPlan.pack(im,g,target,y,count);
- if(!g.presentation){const data=new im.data.constructor(target.width*count*3),s=[0,0,0];for(let dy=0;dy<count;dy++)for(let x=0;x<target.width;x++){const [sx,sy]=NSExportPlan.at(g,target,x,y+dy),i=(dy*target.width+x)*3;NSSharpen.read(im,sx,sy,sharpen,s);data[i]=s[0];data[i+1]=s[1];data[i+2]=s[2];}return data;}
+function pack(im,g,target,y,count,sharpen=0,dust=0){
+ if(!g.presentation&&!sharpen&&!dust)return NSExportPlan.pack(im,g,target,y,count);
+ if(!g.presentation){const data=new im.data.constructor(target.width*count*3),s=[0,0,0];for(let dy=0;dy<count;dy++)for(let x=0;x<target.width;x++){const [sx,sy]=NSExportPlan.at(g,target,x,y+dy),i=(dy*target.width+x)*3;NSSharpen.read(im,sx,sy,sharpen,s,dust);data[i]=s[0];data[i+1]=s[1];data[i+2]=s[2];}return data;}
  const data=new im.data.constructor(target.width*count*12),q=new Float64Array(6),s=[0,0,0];
- // Bilinear neighbours repeat across adjacent output pixels: memoize sharpened reads.
- const size=sharpen?2**Math.ceil(Math.log2(4*im.width)):0,mask=size-1,keys=sharpen?new Float64Array(size).fill(-1):null,memo=sharpen?new Float64Array(size*3):null;
+ // Bilinear neighbours repeat across adjacent output pixels: memoize cleaned/sharpened reads.
+ const read=sharpen||dust,size=read?2**Math.ceil(Math.log2(4*im.width)):0,mask=size-1,keys=read?new Float64Array(size).fill(-1):null,memo=read?new Float64Array(size*3):null;
  for(let dy=0;dy<count;dy++)for(let x=0;x<target.width;x++){
   coordinates(g,target,x,y+dy,q);const base=(dy*target.width+x)*12;
-  for(let n=0;n<4;n++){const sx=n%2?q[2]:q[0],sy=n<2?q[1]:q[3],j=(sy*im.width+sx)*im.channels;if(sharpen){const slot=(sy*im.width+sx)&mask;if(keys[slot]!==j){NSSharpen.read(im,sx,sy,sharpen,s);keys[slot]=j;for(let k=0;k<3;k++)memo[slot*3+k]=s[k];}for(let k=0;k<3;k++)data[base+n*3+k]=memo[slot*3+k];}else for(let k=0;k<3;k++)data[base+n*3+k]=im.data[j+k];}
+  for(let n=0;n<4;n++){const sx=n%2?q[2]:q[0],sy=n<2?q[1]:q[3],j=(sy*im.width+sx)*im.channels;if(read){const slot=(sy*im.width+sx)&mask;if(keys[slot]!==j){NSSharpen.read(im,sx,sy,sharpen,s,dust);keys[slot]=j;for(let k=0;k<3;k++)memo[slot*3+k]=s[k];}for(let k=0;k<3;k++)data[base+n*3+k]=memo[slot*3+k];}else for(let k=0;k<3;k++)data[base+n*3+k]=im.data[j+k];}
  }
  return data;
 }

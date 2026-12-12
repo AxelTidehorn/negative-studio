@@ -137,8 +137,8 @@ function prepare(im,config){
  }
  const base=(i,x,y,s)=>table?kernel.finish([table[0][s.data[i]],table[1][s.data[i+1]],table[2][s.data[i+2]]]):kernel.pixel(read(s,i,x,y,config.kind==='v2'));
  // Capture sharpening reads full-source neighbours; packed worker stripes (not a full source) arrive pre-sharpened.
- const sharpen=im.data.length===im.width*im.height*im.channels&&root.NSSharpen?.amount(config.opts)||0,scratch=sharpen?{...im,data:new im.data.constructor(3)}:null;
- const pixel=sharpen?(i,x,y,s=im)=>{if(s!==im)return base(i,x,y,s);if(x===undefined){const n=i/im.channels;x=n%im.width;y=Math.floor(n/im.width);}root.NSSharpen.read(im,x,y,sharpen,scratch.data);return base(0,x,y,scratch);}:(i,x,y,s=im)=>base(i,x,y,s);
+ const full=im.data.length===im.width*im.height*im.channels,sharpen=full&&root.NSSharpen?.amount(config.opts)||0,dust=full&&root.NSSharpen?.dust(config.opts)||0,scratch=sharpen||dust?{...im,data:new im.data.constructor(3)}:null;
+ const pixel=scratch?(i,x,y,s=im)=>{if(s!==im)return base(i,x,y,s);if(x===undefined){const n=i/im.channels;x=n%im.width;y=Math.floor(n/im.width);}root.NSSharpen.read(im,x,y,sharpen,scratch.data,dust);return base(0,x,y,scratch);}:(i,x,y,s=im)=>base(i,x,y,s);
  return {pixel,sharpen};
 }
 function exportRows(im,config,geometry,y0,rows,prepared){

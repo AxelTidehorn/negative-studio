@@ -79,6 +79,8 @@ const rows=[
 ["Skärpa","Sharpening","Netteté","Nitidez","Schärfe"],
 ["Detaljer","Detail","Détails","Detalles","Details"],
 ["Ogiltig skärpa.","Invalid sharpening.","Netteté non valide.","Nitidez no válida.","Ungültige Schärfe."],
+["Dammborttagning","Dust removal","Dépoussiérage","Eliminación de polvo","Staubentfernung"],
+["Ogiltig dammborttagning.","Invalid dust removal.","Dépoussiérage non valide.","Eliminación de polvo no válida.","Ungültige Staubentfernung."],
 ["Förstärker främst svagt och måttligt mättade färger.","Primarily enhances weakly and moderately saturated colors.","Renforce surtout les couleurs peu ou modérément saturées.","Realza principalmente los colores poco o moderadamente saturados.","Verstärkt vor allem schwach und mäßig gesättigte Farben."],
 
 ["Luminans","Luminance","Luminance","Luminancia","Luminanz"],

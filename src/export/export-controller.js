@@ -33,7 +33,7 @@ function workerAttempt(job){return new Promise((resolve,reject)=>{
    if(m.type==='need'){
     if(m.y!==job.nextY||m.rows!==NSPresentation.rows(job.im,job.g,job.target,job.target.height-m.y))throw Error('Felaktig begäran om exportdata.');
     // Yield before each bounded copy so paint, input and cancellation can run.
-    await tick();if(settled)return;check(job);const data=NSPresentation.pack(job.im,job.g,job.target,m.y,m.rows,NSSharpen.amount(job.config.opts));job.nextY+=m.rows;
+    await tick();if(settled)return;check(job);const data=NSPresentation.pack(job.im,job.g,job.target,m.y,m.rows,NSSharpen.amount(job.config.opts),NSSharpen.dust(job.config.opts));job.nextY+=m.rows;
     stats.maxStripeBytes=Math.max(stats.maxStripeBytes,data.byteLength);stats.transferredBytes+=data.byteLength;
     worker.postMessage({type:'stripe',id:job.id,y:m.y,rows:m.rows,data},[data.buffer]);
    }else if(m.type==='progress')progress(job,m.done,m.total);

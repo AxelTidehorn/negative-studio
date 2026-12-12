@@ -21,6 +21,7 @@ function validateProject(data){
   if(s.frame!==null&&!NSFrameSelection.valid(s.frame))throw Error('Ogiltig filmruta.');
   if(!Number.isFinite(s.vibrance)||s.vibrance< -100||s.vibrance>100)throw Error('Ogiltig lyster.');
   if(s.sharpening!==undefined&&!NSSharpen.valid(s.sharpening))throw Error('Ogiltig skärpa.');
+  if(s.dust!==undefined&&!NSSharpen.validDust(s.dust))throw Error('Ogiltig dammborttagning.');
   const g=NSGeometry.validate(f.geometry);if(g.rotation.quarterTurns!==NSGeometry.quarterRotation(s.rotation||0).quarterTurns)throw Error('Motstridig rotation.');
   if(s.response4&&!CC4.valid(s.response4))throw Error('Ogiltig färgrespons.');
  }

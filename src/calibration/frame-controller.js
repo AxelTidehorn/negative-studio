@@ -2,14 +2,14 @@
 'use strict';
 const CE=NSColorEngine;
 let cropDisplayDismissed=false,working=null,workingPreview=null,calibration=null,sourceInfo={encoding:'srgb',label:'sRGB (webbläsare)'},sharedBase=null,sharedLight=null,sharedFlatField=null,cropDrag=null,exportBusy=false;
-// The unsharpened bounded preview stays the base; slider changes re-sharpen only it.
+// The unsharpened bounded preview stays the base; slider changes re-clean/re-sharpen only it.
 let previewBase=null,previewSharpen=null;
 function setWorkingPreview(im){previewBase={im,source:working};previewSharpen=null;workingPreview=im;syncPreviewSharpening();}
 // Frame detection must see the unsharpened pixels.
 function analysisPreview(){return previewBase?.source===working&&previewBase.im||workingPreview;}
 function syncPreviewSharpening(){
- if(!previewBase||previewBase.source!==working||!working)return false;const a=NSSharpen.amount(state);if(a===previewSharpen)return false;
- workingPreview=a>0?NSSharpen.image(previewBase.im,a):previewBase.im;previewSharpen=a;sourceVersion38++;return true;
+ if(!previewBase||previewBase.source!==working||!working)return false;const a=NSSharpen.amount(state),u=NSSharpen.dust(state),key=a+'/'+u;if(key===previewSharpen)return false;
+ workingPreview=a>0||u>0?NSSharpen.image(previewBase.im,a,u):previewBase.im;previewSharpen=key;sourceVersion38++;return true;
 }
 function workingSource(){if(hires)return {width:hires.width,height:hires.height,channels:hires.channels,data:hires.data,bits:hires.bits||16,inputDiagnostics4:sourceInfo.diagnostics4,scale:hires.scale||65535,colorSpace:hires.colorSpace||'srgb',encoding:hires.encoding||sourceInfo.encoding,profile:hires.profile,normalization:hires.normalization||1};return {width:src.width,height:src.height,channels:4,data:src.data,scale:255,encoding:'srgb'};}
 function sourcePixel(im,x,y){return CE.pixel(im,x,y);}
