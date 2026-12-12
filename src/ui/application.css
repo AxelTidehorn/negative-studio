@@ -1133,5 +1133,9 @@ input[type=range]:disabled::-moz-range-thumb {
 .import-camera-proof > .import-cancel{position:static;transform:none;justify-self:center;grid-row:1}
 .import-camera-proof p{margin:0;padding:4px;text-align:center;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 .picture.import-proof-visible > .frame-loading-overlay{visibility:hidden}
+.picture.import-preview-visible > .frame-loading-overlay{inset:12px 12px auto auto;max-width:45%;flex-direction:row;padding:8px 12px;border-radius:8px}
+.picture.import-preview-visible > :is(#imageTools3,#showImageTools,#geometryOverlay,#geometryHandles,#cropOverlay){visibility:hidden}
+.picture.import-preview-visible > .frame-loading-overlay .frame-loading-label{white-space:normal}
+.picture.import-preview-visible > .frame-loading-overlay .frame-loading-spinner{flex:none;width:16px;height:16px;border-width:2px}
 .picture.import-proof-visible > :is(#imageTools3,#showImageTools,#geometryOverlay,#geometryHandles,#cropOverlay){visibility:hidden}
 .import-cancel{position:absolute;z-index:50;top:16px;bottom:auto;left:50%;transform:translateX(-50%);pointer-events:auto}

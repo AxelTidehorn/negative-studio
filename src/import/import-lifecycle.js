@@ -6,7 +6,9 @@
  const painted=fn=>typeof requestAnimationFrame==='function'?requestAnimationFrame(()=>requestAnimationFrame(fn)):fn();
  const stageText={initialise:'Initierar RAW-avkodare…',read:'Läser fil…',decode:'Avkodar RAW…',convert:'Förbereder bild…',prepare:'Analyserar negativ…'};
  function phase(stage){if(!trace||trace.cancelled||trace.usableMs!==undefined)return;trace.phase=stage;const text=stageText[stage];if(text)setStatus(text);}
- function removeProof(){$('picture').classList.remove('import-proof-visible');if(proof){proof.remove();proof=null;}if(cancelButton){cancelButton.remove();cancelButton=null;}}
+ // The half-size RAW preview (source-controller preliminaryRaw) shows under a corner badge until the full import ends.
+ const endPreview=()=>$('picture').classList.remove('import-preview-visible');
+ function removeProof(keepCancel=false){$('picture').classList.remove('import-proof-visible');if(keepCancel&&cancelButton)$('picture').append(cancelButton);if(proof){proof.remove();proof=null;}if(cancelButton&&!keepCancel){cancelButton.remove();cancelButton=null;}}
  // Disposable display approximation only. A bounded camera JPEG, histogram and
  // three 256-entry lookup tables never enter working/analysis/cache/export.
  function approximatePositive(canvas){
@@ -17,8 +19,8 @@
   for(let i=0;i<p.length;i+=4)for(let c=0;c<3;c++)p[i+c]=tables[c][p[i+c]];
   cx.putImageData(image,0,0);return true;
  }
- function cancel(){if(!rollLoading||!trace||trace.cancelled||trace.readyMs!==undefined)return false;frameLoadSequence++;NSRawDecoder.cancel();if(trace){trace.cancelled=true;trace.elapsedMs=clock()-trace.started;}rollLoading=false;activeFrame=-1;working=workingPreview=hires=src=null;stopPreviewWork();setFrameLoading(false);removeProof();$('preview').classList.add('hidden');$('gpuPreview')?.classList.add('hidden');$('empty').classList.remove('hidden');$('export').disabled=true;refreshRollUI();setStatus('Import avbruten.');return true;}
- function rawPaint(t){if(t!==trace||t.cancelled||t.technicalPaintMs!==undefined)return;painted(()=>{if(t!==trace||t.cancelled)return;t.technicalPaintMs=clock()-t.started;if(t.firstVisibleMs===undefined)t.firstVisibleMs=t.technicalPaintMs;removeProof();if(t.readyMs!==undefined){t.usableMs=Math.max(t.readyMs,t.technicalPaintMs);t.phase='ready';}});}
+ function cancel(){if(!rollLoading||!trace||trace.cancelled||trace.readyMs!==undefined)return false;frameLoadSequence++;NSRawDecoder.cancel();if(trace){trace.cancelled=true;trace.elapsedMs=clock()-trace.started;}rollLoading=false;activeFrame=-1;endPreview();working=workingPreview=hires=src=null;stopPreviewWork();setFrameLoading(false);removeProof();$('preview').classList.add('hidden');$('gpuPreview')?.classList.add('hidden');$('empty').classList.remove('hidden');$('export').disabled=true;refreshRollUI();setStatus('Import avbruten.');return true;}
+ function rawPaint(t){if(t!==trace||t.cancelled||t.technicalPaintMs!==undefined)return;painted(()=>{if(t!==trace||t.cancelled)return;t.technicalPaintMs=clock()-t.started;if(t.firstVisibleMs===undefined)t.firstVisibleMs=t.technicalPaintMs;removeProof(t.readyMs===undefined&&rollLoading);if(t.readyMs!==undefined){t.usableMs=Math.max(t.readyMs,t.technicalPaintMs);t.phase='ready';}});}
  async function preliminary(file,t,force=false){
   const locked=NSV2Platform.usesLockedSource(state);if(!force&&NSRawDecoder.isCached(file,locked?'wide':state.rawMode4,locked?NSV2Platform.decoderOptions():undefined))return;
   if(!/\.raf$/i.test(file.name)||typeof createImageBitmap!=='function')return;
@@ -43,7 +45,7 @@
   cancelButton=document.createElement('button');cancelButton.className='import-cancel';cancelButton.type='button';cancelButton.textContent='Avbryt import';cancelButton.onclick=cancel;$('picture').append(cancelButton);
   phase('read');$('export').disabled=true;
   const promise=choose(i,opts);void preliminary(roll[i].file,t,opts.full===true);
-  const ok=await promise;if(t!==trace||t.cancelled)return false;
+  const ok=await promise.finally(()=>{if(t===trace){endPreview();cancelButton?.remove();cancelButton=null;}});if(t!==trace||t.cancelled)return false;
   t.readyMs=clock()-t.started;t.success=ok===true;t.decoder=NSFileFormats.isRaw(roll[i]?.file.name)?NSRawDecoder.metrics():null;
   if(ok){t.renderMetrics={cpuRenderMs:stats38.lastRenderMs,gpu:globalThis.FILMLABB_GPU?.snapshot()||null};t.memory={sourceBytes:working.data.byteLength,previewBytes:workingPreview.data.byteLength,browserSourceBytes:src?.data.byteLength||0};if(t.technicalPaintMs!==undefined){t.usableMs=Math.max(t.readyMs,t.technicalPaintMs);t.phase='ready';}}
   else removeProof();return ok;
@@ -54,5 +56,6 @@
  const renderImport=render;render=function(...args){const t=trace,start=clock(),before=globalThis.FILMLABB_GPU?.snapshot().frames,result=renderImport(...args);if(t===trace&&t&&t.usableMs===undefined&&sourceVersion38!==t.sourceVersion){t.stages.renderSubmit=(t.stages.renderSubmit||0)+clock()-start;if(globalThis.FILMLABB_GPU?.snapshot().frames>before)rawPaint(t);}return result;};
  const show=showPreview38;showPreview38=function(...args){const start=clock(),result=show(...args);if(trace&&trace.usableMs===undefined)trace.stages.canvasPresentation=(trace.stages.canvasPresentation||0)+clock()-start;if(trace&&sourceVersion38!==trace.sourceVersion)rawPaint(trace);return result;};
  for(const [owner,key,name]of [[NSV2Platform,'preview','preview'],[NSV2Platform,'prepare','v2Analysis'],[CE,'detectFrame','frameAnalysis'],[CE,'findBase','baseAnalysis']]){const original=owner[key];owner[key]=function(...args){const t=clock();try{return original.apply(this,args);}finally{if(trace&&trace.usableMs===undefined)trace.stages[name]=(trace.stages[name]||0)+clock()-t;}};}
- globalThis.FILMLABB_IMPORT={phase,cancel,snapshot:()=>trace?JSON.parse(JSON.stringify({...trace,elapsedMs:trace.usableMs??trace.readyMs??(clock()-trace.started),heap:performance.memory?{used:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize}:null})):null};
+ function preview(ms,changed){if(trace&&!trace.cancelled){trace.preview={ms,paintMs:trace.technicalPaintMs,changed};}}
+ globalThis.FILMLABB_IMPORT={phase,cancel,preview,snapshot:()=>trace?JSON.parse(JSON.stringify({...trace,elapsedMs:trace.usableMs??trace.readyMs??(clock()-trace.started),heap:performance.memory?{used:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize}:null})):null};
 })();
