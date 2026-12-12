@@ -18,9 +18,19 @@ try{
    const bytes=Buffer.from(result.bytes),im=format==='tiff'?NSTiff.decodeSync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)):decodePng(bytes);assert.equal(im.bits,16);assert.deepEqual([im.width,im.height],[expected.width,expected.height]);assert.equal(createHash('sha256').update(Buffer.from(im.data.buffer,im.data.byteOffset,im.data.byteLength)).digest('hex'),expected.hash);exports++;
   }
  }
+ // Above 1 MP the export worker splits stripes across helper workers: bytes must not change.
+ const big=await p.evaluate(async()=>{
+  const W=1600,H=900,data=Float32Array.from({length:W*H*3},(_,i)=>.03+.3*((i*31)%251)/251),small=working;working={...small,width:W,height:H,data};state.rotation=0;rollShared.cropExportToFrame=false;roll[0].geometry=NSGeometry.create();roll[0].geometry.rotation.fineDegrees=2.3;
+  const c=configuration38(),g=exportGeometrySnapshot(working).g,tiff=beforePresentation.tiff(working,c,g,0,g.height,NSPixelKernel.prepare(working,c)),rgba=NSPresentation.rgba(working,NSPixelKernel.prepare(working,c),g,{width:g.width,height:g.height},0,g.height),hex=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b))).map(v=>v.toString(16).padStart(2,'0')).join('');
+  const run=async format=>{let blob;const original=downloadBlob;downloadBlob=b=>blob=b;try{$('exportFormat').value=format;await $('export').onclick();const u=new Uint8Array(await blob.arrayBuffer());let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t);}finally{downloadBlob=original;}};
+  const out={width:g.width,height:g.height,tiffHash:await hex(tiff.buffer),rgbHash:await hex(rgba.filter((_,i)=>i%4!==3).buffer),tiff:await run('tiff'),tiffHelpers:FILMLABB_RGB16.snapshot().worker?.helpers,png:await run('png8'),pngHelpers:FILMLABB_EXPORT.snapshot().lastWorkerMetrics?.helpers,cores:navigator.hardwareConcurrency};
+  working=small;roll[0].geometry=NSGeometry.create();return out;});
+ {const t=Buffer.from(big.tiff,'base64'),im=NSTiff.decodeSync(t.buffer.slice(t.byteOffset,t.byteOffset+t.byteLength));assert.deepEqual([im.width,im.height],[big.width,big.height]);assert.equal(createHash('sha256').update(Buffer.from(im.data.buffer,im.data.byteOffset,im.data.byteLength)).digest('hex'),big.tiffHash,'helper-split TIFF16 matches frozen pixels');
+  const png=decodePng(Buffer.from(big.png,'base64'));assert.equal(png.bits,8);assert.equal(createHash('sha256').update(Buffer.from(png.data.buffer,png.data.byteOffset,png.data.byteLength)).digest('hex'),big.rgbHash,'helper-split PNG8 matches main-thread RGBA');
+  if(big.cores>1)assert.ok(big.tiffHelpers>0&&big.pngHelpers>0,'helpers used above 1 MP');}
  for(const format of ['tiff','png16']){
   const result=await p.evaluate(async format=>{state.rotation=0;rollShared.cropExportToFrame=false;rollShared.cropExportToFrame=false;roll[0].geometry=NSGeometry.create();let downloads=0;const original=downloadBlob;downloadBlob=()=>downloads++;const pulse=setInterval(()=>{if(Number($('exportProgress').value)>0)$('cancelExport').click();},1);try{$('exportFormat').value=format;await $('export').onclick();return{downloads,busy:exportBusy,active:FILMLABB_EXPORT.snapshot().active,metrics:FILMLABB_RGB16.snapshot(),sourceIntact:working.data===originalWorkingData};}finally{clearInterval(pulse);downloadBlob=original;}},format);
   assert.equal(result.downloads,0);assert.equal(result.busy,false);assert.equal(result.active,false);assert.ok(result.metrics.cancelled);assert.ok(result.sourceIntact);
  }
- console.log('PASS',exports,'actual wide-row RGB16 TIFF/PNG exports match frozen pre-optimization pixels, live heartbeat, all geometry paths and mid-computation cancellation without download/state/source damage');
+ console.log('PASS',exports,'actual wide-row RGB16 TIFF/PNG exports match frozen pre-optimization pixels, helper-split 1.3 MP TIFF16/PNG8 exact, live heartbeat, all geometry paths and mid-computation cancellation without download/state/source damage');
 }finally{await h.close();}

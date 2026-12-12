@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 let active=null,sequence=0,batch=null;
-const stats={workerJobs:0,fallbackJobs:0,cancelled:0,maxStripeBytes:0,transferredBytes:0,lastBackend:null,lastSize:null};
+const stats={workerJobs:0,fallbackJobs:0,cancelled:0,maxStripeBytes:0,transferredBytes:0,lastBackend:null,lastSize:null,packMs:0,lastWorkerMetrics:null};
 const locked=new Map(),lockIds=['editVersion','imageFile','settingsFile','referenceFile','flatFieldFile','rawMode4','colorMode4','tiffEncoding','export','exportFormat','batchJpeg','batchTiff','clearQueue','loadFullRaw','clearFlatField','useFlatField','clearReference','reset','fineRotation','rotationDegrees','rotationReset','straighten','compositionEnabled','compositionEdit','compositionReset','geometryDone','cropExport','rotateLeft','rotateRight'];
 const panel=document.createElement('section');panel.id='exportProgressPanel';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','exportProgressTitle');
 panel.innerHTML='<div class="export-top"><strong id="exportProgressTitle">JPEG-export</strong><button class="btn" id="cancelExport">Avbryt</button><button class="btn" id="closeExportProgress" hidden>Stäng</button></div><progress id="exportProgress" max="100" value="0" aria-label="Exportförlopp"></progress><p id="exportProgressText" role="status" aria-live="polite"></p><p class="hint" id="exportSnapshotNote">Exporterar inställningarna som gällde vid start.</p>';
@@ -33,13 +33,13 @@ function workerAttempt(job){return new Promise((resolve,reject)=>{
    if(m.type==='need'){
     if(m.y!==job.nextY||m.rows!==NSPresentation.rows(job.im,job.g,job.target,job.target.height-m.y))throw Error('Felaktig begäran om exportdata.');
     // Yield before each bounded copy so paint, input and cancellation can run.
-    await tick();if(settled)return;check(job);const data=NSPresentation.pack(job.im,job.g,job.target,m.y,m.rows,NSSharpen.amount(job.config.opts));job.nextY+=m.rows;
+    await tick();if(settled)return;check(job);const packed=performance.now(),data=NSPresentation.pack(job.im,job.g,job.target,m.y,m.rows,NSSharpen.amount(job.config.opts));stats.packMs+=performance.now()-packed;job.nextY+=m.rows;
     stats.maxStripeBytes=Math.max(stats.maxStripeBytes,data.byteLength);stats.transferredBytes+=data.byteLength;
     worker.postMessage({type:'stripe',id:job.id,y:m.y,rows:m.rows,data},[data.buffer]);
    }else if(m.type==='progress')progress(job,m.done,m.total);
    else if(m.type==='encoding')show(description(job)+' · '+job.label+'-kodning…',97);
    else if(m.type==='error'){const e=Error(m.error);e.stage=m.stage;e.code=m.code;fail(e);}
-   else if(m.type==='done'){settled=true;clearTimeout(timer);job.workerMetrics=m.metrics||null;resolve(m.blob);}
+   else if(m.type==='done'){settled=true;clearTimeout(timer);job.workerMetrics=stats.lastWorkerMetrics=m.metrics||null;resolve(m.blob);}
   }catch(e){fail(e);}
  };
  try{worker.postMessage({type:'start',id:job.id,source:NSExportPlan.metadata(job.im),config:job.config,region:job.region,crop:job.opts.cropExport,rotation:job.opts.rotation,target:job.target,presentation:job.g.spec||null,format:job.format});}catch(e){e.stage='init';fail(e);}

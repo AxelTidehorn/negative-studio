@@ -7,7 +7,7 @@ FILMLABB är en statisk webbapp med klassiska scripts och gemensamma sessionsbin
 | Ägare | Ansvar |
 |---|---|
 | `app/settings.js`, `engine-controller.js` | Bildstandarder och enda motor-/RAW-väljaren: V2/D eller Standard |
-| `import/raw-decoder.js`, `raw-worker.js` | Låst decoderrecept, worker, avbrott, validering och cache för aktiv fil/recept |
+| `import/raw-decoder.js`, `raw-worker.js` | Låst decoderrecept, worker, avbrott, validering och cache för aktiv fil/recept; X-Trans (`filters` 9) avkodas med `userQual:2` (1-pass), faktiska options sparas i provenance |
 | `import/source-controller.js`, `import-lifecycle.js` | RAW/TIFF/browserinläsning, jobbägarskap, status, preliminär RAF-positiv |
 | `calibration/frame-detector.js` | Formatoberoende geometriska kandidater och evidens vid två upplösningar |
 | `calibration/frame-selection.js`, `frame-controller.js` | Auktoritativ filmruta och användarens bekräftelse/låsning |
@@ -90,7 +90,7 @@ Preview skärps på den begränsade `workingPreview` (en kopia av den oskärpta 
 
 ## Export och projekt
 
-Export fryser färgkonfiguration och geometri. Färg behandlas per källpixel före linjär displayinterpolation och kvantisering. Float64-tilecache, stripebudget, workers, tidsyield, avbrott och codecresultat från tidigare optimeringar är bevarade. Ingen fullupplöst mellanbild tillkommer. Den oanvända äldre `makeExportCanvas`-vägen är borttagen; JPEG/PNG använder befintlig worker med bounded reservväg. TIFF/PNG16 delar befintlig Uint16-sampling.
+Export fryser färgkonfiguration och geometri. Färg behandlas per källpixel före linjär displayinterpolation och kvantisering. Float64-tilecache, stripebudget, workers, tidsyield, avbrott och codecresultat från tidigare optimeringar är bevarade. Ingen fullupplöst mellanbild tillkommer. Den oanvända äldre `makeExportCanvas`-vägen är borttagen; JPEG/PNG använder befintlig worker med bounded reservväg. TIFF/PNG16 delar befintlig Uint16-sampling. Export-workern begär nästa stripe innan den renderar aktuell (huvudtrådens packning överlappar renderingen) och delar varje stripe radvis på upp till sex hjälpworkers (samma skript, `hardwareConcurrency-1`, endast från 1 MP där uppstarten lönar sig); samma kärna i alla ger identiska bytes oavsett uppdelning, och utan nästlade workers renderas lokalt som förut.
 
 Aktuellt projekt är `filmlabb-roll-4`, geometri version 2, Editing 2.0. Inställningar/referenser sparas, original återimporteras. Alla poster valideras före mutation. Äldre scheman och motor-/redigeringsmigreringar stöds inte. Hela bildrecept skrivs inte längre till device-localStorage; en ny bild ska börja med nya bildstandarder. Utseende, språk, backend och exportformat har egna nuvarande preferensägare.
 
