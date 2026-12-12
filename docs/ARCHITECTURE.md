@@ -8,7 +8,7 @@ FILMLABB är en statisk webbapp med klassiska scripts och gemensamma sessionsbin
 |---|---|
 | `app/settings.js`, `engine-controller.js` | Bildstandarder och enda motor-/RAW-väljaren: V2/D eller Standard |
 | `import/raw-decoder.js`, `raw-worker.js` | Låst decoderrecept, worker, avbrott, validering och cache för aktiv fil/recept; X-Trans (`filters` 9) avkodas med `userQual:2` (1-pass), faktiska options sparas i provenance |
-| `import/source-controller.js`, `import-lifecycle.js` | RAW/TIFF/browserinläsning, jobbägarskap, status, preliminär RAF-positiv |
+| `import/source-controller.js`, `import-lifecycle.js` | RAW/TIFF/browserinläsning, jobbägarskap, status, preliminär RAF-positiv; progressiv V2-RAW (`preliminaryRaw`): halvupplöst avkodning körs genom vanlig import som förhandsvisning medan full avkodning pågår, de state-nycklar passet ändrade återställs före full import (om användaren inte ändrat dem), export/omanalys är avstängda under tiden |
 | `calibration/frame-detector.js` | Formatoberoende geometriska kandidater och evidens vid två upplösningar |
 | `calibration/frame-selection.js`, `frame-controller.js` | Auktoritativ filmruta och användarens bekräftelse/låsning |
 | `image/sharpen.js` | Fångstskärpa (`source-luma-usm-1`) i källdomänen före motorn |

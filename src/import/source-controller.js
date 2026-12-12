@@ -6,8 +6,12 @@ async function readFile(file,{isCurrent=()=>true,force=false}={}){
  if(NSFileFormats.isRaw(file.name)){
   setStatus('RAW: laddar LibRaw och avkodar bilden… Detta kan ta tid.');
   try {
-    const locked=NSV2Platform.usesLockedSource(state),{im,meta,provenance}=await NSRawDecoder.decode(file,locked?'wide':state.rawMode4,{...(locked?{options:NSV2Platform.decoderOptions()}:{}),force,cache:true,onStage:stage=>{if(isCurrent())globalThis.FILMLABB_IMPORT?.phase(stage);}});
-    current();globalThis.FILMLABB_IMPORT?.phase('prepare');
+    const locked=NSV2Platform.usesLockedSource(state),mode=locked?'wide':state.rawMode4,options=locked?NSV2Platform.decoderOptions():undefined;
+    const quick=locked&&!force&&!NSRawDecoder.isCached(file,mode,options)?NSRawDecoder.decode(file,mode,{options:{...options,halfSize:true}}).catch(()=>null):null;
+    const full=NSRawDecoder.decode(file,mode,{...(locked?{options}:{}),force,cache:true,onStage:stage=>{if(isCurrent())globalThis.FILMLABB_IMPORT?.phase(stage);}});
+    const restore=quick?await preliminaryRaw(quick,full,file.name,current):null;
+    const {im,meta,provenance}=await full;
+    current();restore?.();globalThis.FILMLABB_IMPORT?.phase('prepare');
     if(locked){state.rawMode4='wide';state.rawSourceRecipeV2=1;}
     im.v2Decoded=locked;im.decoderRecipe=provenance;await importRawRGB16(im,file.name,meta);
     sourceInfo.rawMetadata=provenance;
@@ -33,6 +37,25 @@ async function readFile(file,{isCurrent=()=>true,force=false}={}){
  }
  if(NSFileFormats.kind(file)!=='browser'){throw Error(NSFileFormats.error(file));}
  await importBrowserImage(file,'',isCurrent);
+}
+// Progressive RAW: a half-size decode (~0.4 s vs ~9 s) runs the ordinary import once
+// as a preview while the full decode continues. rollLoading keeps export, saving and
+// queue persistence closed. finishImport is synchronous, so the state keys that pass
+// changed are known exactly; before the full import they are restored to their prior
+// values (unless the user changed them since), and the final result is the same as
+// an import without the preview.
+async function preliminaryRaw(quick,full,name,current){
+ let fullDone=false;const done=full.then(()=>fullDone=true,()=>fullDone=true);
+ const half=await Promise.race([quick,done.then(()=>null)]);if(!half||fullDone)return null;try{current();}catch(e){full.catch(()=>{});throw e;}
+ const before=NSProjectSettings.clone(state),began=performance.now();
+ half.im.v2Decoded=true;half.im.decoderRecipe=half.provenance;
+ try{await importRawRGB16(half.im,name,half.meta);}catch(e){full.catch(()=>{});if(e.name==='AbortError')throw e;state=before;return null;}
+ const after=NSProjectSettings.clone(state),changed=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k]));
+ globalThis.FILMLABB_IMPORT?.preview?.(performance.now()-began,changed);
+ const text='Förhandsvisning · full upplösning laddas…',label=$('frameLoadingOverlay')?._loadingLabel;setStatus(text);if(label){if(globalThis.FILMLABB_I18N?.source)FILMLABB_I18N.source(label,text);else label.textContent=text;}$('picture').classList.add('import-preview-visible');
+ // Analysis on the half-size source must not outlive the preview; the full finishImport re-enables these.
+ for(const id of ['export','sample','recalc','analyzeLevels'])$(id).disabled=true;
+ return ()=>{for(const k of changed)if(JSON.stringify(state[k])===JSON.stringify(after[k])){if(before[k]===undefined)delete state[k];else state[k]=NSProjectSettings.clone(before[k]);}};
 }
 async function importRawRGB16(im,name,meta){
  const mode=im.rawMode4||(im.colorSpace==='rec2020'?'wide':'protected');
