@@ -14,3 +14,7 @@ console.log('PASS unclipped diagonal WB/base invariance, clipping exception, exp
 const all=Uint16Array.from({length:65536*3},(_,i)=>(i*173)%65536),expected=Float32Array.from(all,v=>v/65535),wide=R.convert({width:65536,height:1,channels:3,colors:3,bits:16,data:all},'wide');
 assert.deepEqual(wide.data,expected);assert.deepEqual(Array.from(wide.inputDiagnostics4.clipped),[2,2,2]);
 console.log('PASS wide conversion bit-exact for all uint16 values and clipping counters');
+// X-Trans decodes with 1-pass Markesteijn; Bayer and explicit low qualities keep the request.
+const q3={userQual:3,outputBps:16};assert.equal(R.demosaic(q3,{filters:9}).userQual,2);assert.equal(R.demosaic({outputBps:16},{filters:9}).userQual,2);
+assert.equal(R.demosaic(q3,{filters:0x94949494}),q3);assert.equal(R.demosaic({userQual:0},{filters:9}).userQual,0);assert.equal(R.demosaic(q3,null),q3);assert.equal(q3.userQual,3);
+console.log('PASS X-Trans demosaic quality rule');

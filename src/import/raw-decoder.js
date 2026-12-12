@@ -29,7 +29,7 @@ async function decode(file,mode,{createDecoder,options:explicitOptions,onStage,f
    // never filename alone, determines a hit. No inactive-image LRU.
    if(cache)cached=null;const result=await workerDecode(file,mode,options,onStage),im=result.im;
    if(im.bits!==16||im.colors!==3||!Number.isSafeInteger(im.width)||!Number.isSafeInteger(im.height)||im.width<1||im.height<1||im.data.length!==im.width*im.height*3||!(im.data instanceof Float32Array||im.data instanceof Uint16Array))throw Error('LibRaw gav inte en komplett 16-bitars RGB-bild.');
-   const output={im,meta:result.meta,provenance:{decoder:'libraw-wasm',version:'1.6.0',format:NSFileFormats.extension(file),mode:im.rawMode4,options,metadata:result.meta||null}};
+   const output={im,meta:result.meta,provenance:{decoder:'libraw-wasm',version:'1.6.0',format:NSFileFormats.extension(file),mode:im.rawMode4,options:result.options||options,metadata:result.meta||null}};
    last={cacheHit:false,totalMs:performance.now()-began,stages:result.stages,memory:result.memory};if(cache)cached={file,key,result:output,memory:result.memory};return {...output,im:{...im}};
   }
   // Injection retains the original adapter contract for independent oracles.
