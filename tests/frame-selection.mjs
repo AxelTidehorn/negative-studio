@@ -5,7 +5,7 @@ for(const f of ['core','render','fast','platform'])await import('../src/conversi
 const S=NSFrameSelection,D=NSFrameDetector,full={x:0,y:0,w:1,h:1},im={width:480,height:321};
 for(const [w,h]of [[.5,.5],[.85,.13],[.1,.86],[.72,.43]]){
  const region={x:.04,y:.04,w,h},quad=S.rectangle(region),d={version:1,coordinateSpace:'normalized-source',quad,analysisQuad:D.inset(quad,.5,im.width,im.height),analysisSafe:false,confidence:.55,region:full,proposal:region};
- const pending=S.detected(d,im);assert.ok(S.valid(pending));assert.equal(pending.status,'pending');assert.deepEqual(S.region(pending),region);assert.equal(S.area(pending).status,'unconfirmed');
+ const pending=S.detected(d,im);assert.ok(S.valid(pending));assert.equal(pending.status,'pending');assert.deepEqual(S.region(pending),region);assert.equal(S.area(pending).status,'provisional');
  const accepted=S.detected({...d,analysisSafe:true},im);assert.equal(accepted.status,'automatic');assert.equal(S.area(accepted).polygon.length,4);
  const manual=S.create(quad,{status:NSFrameSelection.status.confirmed,locked:true});assert.ok(S.valid(manual));assert.equal(S.area(manual).status,'confirmed');assert.equal(S.area(manual).polygon,undefined);
 }
@@ -15,11 +15,11 @@ const rectangleRegion={x:.2525,y:.2,w:.5,h:.6};assert.deepEqual(S.area(S.rectang
 const h=harness({initialEngine:'v2'});h.context.crypto=globalThis.crypto;
 const meta=JSON.parse(fs.readFileSync('tests/fixtures/frame-real/dsf8983.json')),b=zlib.gunzipSync(fs.readFileSync('tests/fixtures/frame-real/dsf8983.f32.gz')),data=new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));h.set('fixture',{...meta,data});
 h.run(`render=()=>{};scheduleRender=()=>{};working=fixture;workingPreview=fixture;sourceInfo={encoding:'linear',colorSpace:'rec2020',label:'bounded source'};src=new ImageData(working.width,working.height);state={...defaultState(),engine:'v2'};const d=CE.detectFrame(working);applyFrameSelection(NSFrameSelection.detected(d,working));roll=[{file:{name:'_DSF8983.dng'},settings:{...state},geometry:NSGeometry.create()}];activeFrame=0;preparePlatformV2();`);
-assert.equal(h.run('state.frame.detection.confidence'),.55);assert.equal(h.run('v2Area().status'),'unconfirmed');assert.equal(h.run('state.v2Recipe.base.origin'),'prior');assert.equal(h.run('state.v2Recipe.intent.analysis.exposure.fallback'),'ANALYSIS_AREA_UNCONFIRMED');
+assert.equal(h.run('state.frame.detection.confidence'),.55);assert.equal(h.run('v2Area().status'),'provisional');assert.equal(h.run('state.v2Recipe.base.origin'),'measured');assert.equal(h.run('state.v2Recipe.intent.analysis.exposure.fallback'),null);assert.ok(h.run('state.v2Recipe.intent.exposure')>3,'provisional analysis exposes the dark 8983 positive');
 h.run(`globalThis.baseCalls=0;const find=CE.findBase;CE.findBase=(...args)=>{baseCalls++;return find(...args);};confirmFrameSelection();`);assert.equal(h.run('v2Area().status'),'confirmed');const first=h.run('state.v2Recipe.intent.id'),calls=h.run('baseCalls');assert.ok(calls>0);
 // Same bounding rectangle, changed polygon: invalidate automatic base AND scene
-// analysis. Then pending changes must drop that automatic measurement entirely.
+// analysis. Pending changes re-measure provisionally from the edited region.
 h.run(`const s=state.frame,q=s.quad.map(p=>({...p}));q[0].x+=.01;applyFrameSelection(NSFrameSelection.create(q,{status:NSFrameSelection.status.confirmed}));preparePlatformV2();`);assert.notEqual(h.run('state.v2Recipe.intent.id'),first);assert.ok(h.run('baseCalls')>calls);
-h.run(`cropChanged('manual',{keepQuad:true});`);assert.equal(h.run('v2Area().status'),'unconfirmed');assert.equal(h.run('state.v2Recipe.base.origin'),'prior');assert.equal(h.run('state.v2Recipe.intent.analysis.exposure.fallback'),'ANALYSIS_AREA_UNCONFIRMED');assert.equal(h.run('roll[0].settings.frame.status'),'pending');
+h.run(`cropChanged('manual',{keepQuad:true});`);assert.equal(h.run('v2Area().status'),'provisional');assert.equal(h.run('state.v2Recipe.base.origin'),'measured');assert.equal(h.run('state.v2Recipe.intent.analysis.exposure.fallback'),null);assert.ok(h.run('state.v2Recipe.intent.exposure')>3,'provisional analysis exposes the dark 8983 positive');assert.equal(h.run('roll[0].settings.frame.status'),'pending');
 h.run('confirmFrameSelection();');assert.equal(h.run('roll[0].settings.frame.status'),'confirmed');assert.equal(h.run('v2Area().polygon.length'),4);
-console.log('PASS format-independent selection, three states, confirmed/locked current records, validation, real 8983 proposal, V2 abstention/confirmation, automatic-base invalidation and queue metadata');
+console.log('PASS format-independent selection, three states, confirmed/locked current records, validation, real 8983 proposal, V2 provisional analysis/confirmation, automatic-base invalidation and queue metadata');

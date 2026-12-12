@@ -26,7 +26,7 @@ function region(s){return s?.rectangle?{...s.rectangle}:D.validQuad(s?.quad)?D.b
 function area(s){const r=region(s);if(!valid(s))return {region:r,status:'unconfirmed'};
  // Keep rectangular sampling exactly equivalent to the established contract.
  const rectangular=rectangle(r).every(p=>s.analysisQuad.some(q=>Math.abs(p.x-q.x)<1e-12&&Math.abs(p.y-q.y)<1e-12));
- return {region:r,status:s.status==='pending'?'unconfirmed':'confirmed',...(s.status==='pending'||rectangular?{}:{polygon:copy(s.analysisQuad)})};
+ return {region:r,status:s.status==='pending'?'provisional':'confirmed',...(s.status==='pending'||rectangular?{}:{polygon:copy(s.analysisQuad)})};
 }
 root.NSFrameSelection=Object.freeze({status:Object.freeze({confirmed:"confirmed",pending:"pending",automatic:"automatic"}),rectangle,rectangular,create,detected,valid,matches,region,area});
 })(globalThis);

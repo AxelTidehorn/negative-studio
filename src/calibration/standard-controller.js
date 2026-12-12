@@ -24,8 +24,10 @@ function controls4(){
  if(state.useRollBase&&sharedBase&&sourceInfo.domain&&sharedBase.sourceDomain!==sourceInfo.domain)$('rollBaseStatus').textContent='Filmbas pausad · annan kamera eller RAW-import';
  const diag=sourceInfo.diagnostics4;if(diag)$('sourceStatus').textContent=sourceInfo.label+' · klippt i Rec.2020 (hela bilden): '+diag.clipped.map(v=>(100*v/diag.pixels).toFixed(2)+' %').join(' / ');
  const r=response4()||calibration?.beta4?.response;$('calibrationStatus4').textContent=!working?'Ingen bild inläst':state.engine!=='calibrated4'?'Jämförelseläge · Beta 4-kalibrering pausad':r?(state.useRollResponse4?'Gemensam rullkalibrering · ':'')+(r.kind==='two-neutral'?'Två neutrala ytor uppmätta':'Motivbaserad uppskattning · ingen uppmätt färgreferens')+((state.frame?.status!=='pending'&&!!state.frame)?' · färgkurvor sparade':' · kontrollera filmrutan'):'Kalibrering saknas eller tillhör annan källa';
- if(state.engine==='v2'){const r=state.v2Recipe;$('calibrationStatus4').textContent='V2 · '+(r?(r.base.origin==='prior'?'Filmbas saknas – mät och godkänn filmkant':'Uppmätt filmbas')+' · '+(r.intent.analysis.exposure.fallback?'Ton: fallback':'Ton: aktiv')+' · '+(r.intent.colorCorrection.kind==='identity'?'Färg: avstår':'Färg: aktiv'):'Väntar på linjär källa');}
+ v2Status();
 }
+// Also called whenever preparePlatformV2 adopts a new recipe, so the line never lags it.
+function v2Status(){if(state.engine!=='v2')return;const r=state.v2Recipe;$('calibrationStatus4').textContent='V2 · '+(r?(r.base.origin==='prior'?'Filmbas saknas – mät och godkänn filmkant':'Uppmätt filmbas')+' · '+(r.intent.analysis.exposure.fallback?'Ton: fallback':'Ton: aktiv')+' · '+(r.intent.colorCorrection.kind==='identity'?'Färg: avstår':'Färg: aktiv'):'Väntar på linjär källa');}
 function analyzeStandardLevels(im=working){
 if(!im||!calibration)return;
  if(state.engine!=='calibrated4'){controls4();return;}
