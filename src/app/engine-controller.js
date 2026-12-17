@@ -12,8 +12,8 @@ async function changeEngine(next){
  state.engine=next;state.conversionVersion=next==='v2'?2:1;state.editVersion=2;
  if(next==='v2'&&raw&&(!working||!sourceInfo.v2Decoded)){
   state.rawMode4='wide';state.rawSourceRecipeV2=1;saveCurrentFrame();stopPreviewWork();working=workingPreview=hires=src=calibration=null;
-  const pending=chooseFrame(activeFrame,{force:true}),sequence=frameLoadSequence;await pending;
-  if(frameLoadSequence!==sequence||roll[activeFrame]!==owner)return;
+  const pending=chooseFrame(activeFrame,{force:true}),sequence=FILMLABB_IMPORT.sequence;await pending;
+  if(FILMLABB_IMPORT.sequence!==sequence||roll[activeFrame]!==owner)return;
   if(!working){state=saved;owner.settings=NSProjectSettings.clone(saved);}
  }else if(working){setWorkingPreview(CE.preview(working,1400,state.previewSampling));sourceVersion38++;analyzeLevels();render();}
  syncControls();controls4();saveCurrentFrame();persist();

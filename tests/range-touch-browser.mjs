@@ -30,13 +30,27 @@ try{if(process.env.FILMLABB_TEST_WEBKIT){const {webkit}=await import('playwright
  if(!alternate){const cdp=await context.newCDPSession(p);
   const touch=async(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x,y,id:1}]});
   for(const mode of ['drag','double-tap','precise-saved-value']){
+   await p.locator('#creativeProfiles').evaluate(card=>Promise.allSettled(card.getAnimations({subtree:true}).map(a=>a.finished)));
    await p.locator('#exposure').scrollIntoViewIfNeeded();if(mode==='precise-saved-value')await p.evaluate(()=>{state.exposure=.123;setSliderPosition('exposure');updateValues();});const b=await p.locator('#exposure').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
    // Real horizontal range drag, release, then vertical scroll starting on thumb.
    if(mode==='drag'){await touch('touchStart',x,y);for(let i=1;i<=5;i++)await touch('touchMove',x+i*8,y);await touch('touchEnd');}
    else if(mode==='double-tap'){await p.touchscreen.tap(x,y);await p.touchscreen.tap(x,y);}
    const before=await p.locator('#exposure').inputValue(),beforeState=await p.evaluate(()=>state.exposure);const thumbX=await p.locator('#exposure').evaluate(e=>{const r=e.getBoundingClientRect();return r.x+10+(r.width-20)*Number(e.value)/1000;});
+   // Momentum can consume the next tap. Wait for the native panel scroll to
+   // finish, then require the first tap to toggle the card without a retry.
+   await p.evaluate(()=>{
+    const panel=$('adjustmentPanel'),start=panel.scrollTop;
+    window.panelScrolled=false;
+    function ended(){
+     if(panel.scrollTop===start)return;
+     panel.removeEventListener('scrollend',ended);window.panelScrolled=true;
+    }
+    panel.addEventListener('scrollend',ended);
+   });
    const scrollX=mode==='precise-saved-value'?thumbX+30:thumbX;await touch('touchStart',scrollX,y);for(let i=1;i<=6;i++)await touch('touchMove',scrollX,y-i*12);await touch('touchEnd');
-   const after=await p.locator('#exposure').inputValue();trusted.push({mode,before,after,active:await p.evaluate(()=>NSRangeInteraction.snapshot().active)});assert.equal(after,before,'vertical scroll after completed drag must not change value');assert.equal(await p.evaluate(()=>state.exposure),beforeState,'cancelled scrolling preserves exact saved model precision');assert.equal(trusted.at(-1).active,null);const open=await p.locator('#creativeProfiles').evaluate(e=>e.open);await p.locator('#creativeProfiles > summary').tap();assert.equal(await p.locator('#creativeProfiles').evaluate(e=>e.open),!open);
+   const after=await p.locator('#exposure').inputValue();trusted.push({mode,before,after,active:await p.evaluate(()=>NSRangeInteraction.snapshot().active)});assert.equal(after,before,'vertical scroll after completed drag must not change value');assert.equal(await p.evaluate(()=>state.exposure),beforeState,'cancelled scrolling preserves exact saved model precision');assert.equal(trusted.at(-1).active,null);
+   await p.waitForFunction(()=>window.panelScrolled);
+   const open=await p.locator('#creativeProfiles').evaluate(e=>e.open);await p.locator('#creativeProfiles > summary').tap();assert.equal(await p.locator('#creativeProfiles').evaluate(e=>e.open),!open);
   }
  }
  // Disabled native ranges may still emit pointer events in Chromium. They

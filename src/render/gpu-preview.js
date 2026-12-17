@@ -3,7 +3,7 @@
 (() => {
  const canvas=$('gpuPreview'),baseCanvas=$('preview'),selector=$('previewBackend'),badge=$('previewBackendStatus'),info=$('previewBackendInfo');
  if(!canvas||!selector||typeof NSGpuPreview==='undefined')return;
- const cpuRender=render,cpuSchedule=scheduleRender,cpuDrawCrop=drawCrop,cpuShow=showPreview38,cpuClear=$('clearQueue').onclick,cpuChoose=chooseFrame,cpuFinish=finishImport;
+ const cpuRender=render,cpuSchedule=scheduleRender,cpuDrawCrop=drawCrop,cpuShow=showPreview38,cpuFinish=finishImport;
  const perfBefore=globalThis.FILMLABB_PERFORMANCE;
  let preference='auto';try{if(localStorage.getItem('filmlabb-preview-backend')==='cpu')preference='cpu';}catch{}
  selector.value=preference;
@@ -120,17 +120,16 @@
   if(workingPreview)render();else status('cpu',preference==='cpu'?'CPU vald':'GPU provas när en bild öppnas');
  };
  finishImport=function(message){resetSource();return cpuFinish(message);};
- chooseFrame=async function(index,opts={}){
-  if(index>=0&&index<roll.length&&!rollLoading&&!exportBusy&&!cropDrag&&(opts.force||index!==activeFrame))resetSource();
-  return cpuChoose(index,opts);
- };
- $('clearQueue').onclick=()=>{if(rollLoading||exportBusy)return;resetSource();dispose();cpuClear();status('cpu',preference==='cpu'?'CPU vald':'GPU provas när en bild öppnas');};
+ function releaseSource(clear){
+  resetSource();
+  if(clear){dispose();status('cpu',preference==='cpu'?'CPU vald':'GPU provas när en bild öppnas');}
+ }
  canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();metrics.contextLosses++;fail(Error('Grafikanslutningen förlorades'));
   if(workingPreview)cpuRender();
  });
  canvas.addEventListener('webglcontextrestored',()=>{renderer=null;failure=null;validationKey=null;if(workingPreview&&preference!=='cpu')render();});
- globalThis.FILMLABB_GPU={snapshot:()=>({...metrics,preference,interactiveLimit,sourceVersion:lastVersion,sourceMatches:!!lastSource&&lastSource===workingPreview,positivePending:false,positiveKey:renderer?.metrics.reconstructionKey||null,reconstructionBackend:metrics.backend==='gpu'&&state.engine==='v2'?'gpu':state.engine==='v2'?'cpu':null,positiveUploads:renderer?.metrics.positiveUploads||0,validationUploads:renderer?.metrics.validationUploads||0,positiveUploadSubmitMs:renderer?.metrics.lastPositiveUploadMs||0,gpuReconstructionSubmitMs:renderer?.metrics.reconstructionSubmitMs||0,gpuReconstructionMs:renderer?.metrics.reconstructionGpuMs??null,sourcePreparationMs:renderer?.metrics.sourcePreparationMs||0,sourceUploadSubmitMs:renderer?.metrics.sourceUploadSubmitMs||0,positiveFloatError:renderer?.metrics.positiveFloatError??null,technicalRelativeError:renderer?.metrics.technicalRelativeError??null,capabilities:renderer?.capabilities||null,textureBytes:renderer?(renderer.metrics.positiveTextureBytes+renderer.metrics.sourceTextureBytes):0,mainPositive:NSPixelKernel.v2PreviewMetrics()}),retry:()=>{failure=null;dispose();if(workingPreview)render();}};
+ globalThis.FILMLABB_GPU={releaseSource,snapshot:()=>({...metrics,preference,interactiveLimit,sourceVersion:lastVersion,sourceMatches:!!lastSource&&lastSource===workingPreview,positivePending:false,positiveKey:renderer?.metrics.reconstructionKey||null,reconstructionBackend:metrics.backend==='gpu'&&state.engine==='v2'?'gpu':state.engine==='v2'?'cpu':null,positiveUploads:renderer?.metrics.positiveUploads||0,validationUploads:renderer?.metrics.validationUploads||0,positiveUploadSubmitMs:renderer?.metrics.lastPositiveUploadMs||0,gpuReconstructionSubmitMs:renderer?.metrics.reconstructionSubmitMs||0,gpuReconstructionMs:renderer?.metrics.reconstructionGpuMs??null,sourcePreparationMs:renderer?.metrics.sourcePreparationMs||0,sourceUploadSubmitMs:renderer?.metrics.sourceUploadSubmitMs||0,positiveFloatError:renderer?.metrics.positiveFloatError??null,technicalRelativeError:renderer?.metrics.technicalRelativeError??null,capabilities:renderer?.capabilities||null,textureBytes:renderer?(renderer.metrics.positiveTextureBytes+renderer.metrics.sourceTextureBytes):0,mainPositive:NSPixelKernel.v2PreviewMetrics()}),retry:()=>{failure=null;dispose();if(workingPreview)render();}};
  globalThis.FILMLABB_PERFORMANCE={snapshot:()=>({...perfBefore.snapshot(),gpu:globalThis.FILMLABB_GPU.snapshot()})};
  status('cpu',preference==='cpu'?'CPU vald':'GPU provas när en bild öppnas');
 })();

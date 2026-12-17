@@ -68,8 +68,7 @@ for(const [id,dx,dy] of [['detailLeft',-1,0],['detailRight',1,0],['detailUp',0,-
 $('picture').addEventListener('click',e=>{if(!detailOpen||!working||sampleMode||neutralSample39||neutralPair4)return;const p=imagePoint(e);if(p.x<0||p.y<0||p.x>1||p.y>1)return;detailAt=p;detailROI=null;drawDetailNext();});
 const renderBeforeNext=render;render=function(...args){const r=renderBeforeNext(...args);queueDetailNext();return r;};
 const scheduleBeforeNext=scheduleRender;scheduleRender=function(...args){const r=scheduleBeforeNext(...args);queueDetailNext();return r;};
-const chooseBeforeNext=chooseFrame;chooseFrame=async function(...args){if(!exportBusy&&!rollLoading)closeDetailNext();const r=await chooseBeforeNext(...args);nextControls();return r;};
-const clearBeforeNext=$('clearQueue').onclick;$('clearQueue').onclick=()=>{if(rollLoading||exportBusy||rollingExport)return;closeDetailNext();++flatFieldRead;++lightReadNext;$('referenceFile').value='';const r=clearBeforeNext();nextControls();return r;};
+function cancelReferenceReads(){++flatFieldRead;++lightReadNext;$('referenceFile').value='';}
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetailNext();});
 nextControls();
 

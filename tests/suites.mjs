@@ -11,7 +11,7 @@ export const nodeSuites={
  performance:['preview-area.mjs','check-preview-performance.mjs'],
  platform:['v2-platform-state.mjs','test-infrastructure.mjs','ui-i18n.mjs','stability-cache.mjs']
 };
-export const browserTests=['frame-review-browser.mjs','range-touch-browser.mjs','frame-corners-browser.mjs','import-proof-layout-browser.mjs','export-responsive-browser.mjs','import-latency-browser.mjs','profile-system-browser.mjs','settings-export-browser.mjs','ui-motion-d2-browser.mjs','ui-motion-browser.mjs','amber-glass-browser.mjs','v2-default-browser.mjs','v2-gpu-browser.mjs','vibrance-browser.mjs','rgb-editor-browser.mjs','v2-platform-base-browser.mjs','cleanup-source-browser.mjs','cleanup-ui-browser.mjs','v2-platform-browser.mjs','v2-platform-source-browser.mjs','build-version-browser.mjs','film-base2-browser.mjs','ui-stability-browser.mjs','check-gpu-browser.mjs','stability-browser.mjs','geometry-browser.mjs','geometry-complete-browser.mjs','composition-crop-browser.mjs','quality-workflow-browser.mjs','standard-engine-browser.mjs','maintenance-browser.mjs','editing-browser.mjs'];
+export const browserTests=['cleanup-project-browser.mjs','frame-review-browser.mjs','range-touch-browser.mjs','frame-corners-browser.mjs','import-proof-layout-browser.mjs','export-responsive-browser.mjs','import-latency-browser.mjs','profile-system-browser.mjs','settings-export-browser.mjs','ui-motion-d2-browser.mjs','ui-motion-browser.mjs','amber-glass-browser.mjs','v2-default-browser.mjs','v2-gpu-browser.mjs','vibrance-browser.mjs','rgb-editor-browser.mjs','v2-platform-base-browser.mjs','cleanup-source-browser.mjs','cleanup-ui-browser.mjs','v2-platform-browser.mjs','v2-platform-source-browser.mjs','build-version-browser.mjs','film-base2-browser.mjs','ui-stability-browser.mjs','check-gpu-browser.mjs','stability-browser.mjs','geometry-browser.mjs','geometry-complete-browser.mjs','composition-crop-browser.mjs','quality-workflow-browser.mjs','standard-engine-browser.mjs','maintenance-browser.mjs','editing-browser.mjs'];
 
 // Three execution levels, one registration owner. Extended includes full.
 export const levels={
@@ -21,7 +21,7 @@ export const levels={
 };
 
 // Timing/animation measurements: run alone after the parallel browser pool so CPU contention cannot skew them.
-export const serialBrowserTests=['import-latency-browser.mjs','ui-motion-browser.mjs','ui-motion-d2-browser.mjs','film-base2-performance-browser.mjs'];
+export const serialBrowserTests=['range-touch-browser.mjs','import-latency-browser.mjs','ui-motion-browser.mjs','ui-motion-d2-browser.mjs','film-base2-performance-browser.mjs'];
 
 // External originals / measurement tools; deliberately manual, not silent omissions.
 export const manualTests=['check-real-arw.mjs','check-decode-benchmark.mjs','check-raf-dng-pair.mjs'];

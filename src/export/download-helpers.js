@@ -9,7 +9,7 @@ try{const prior=JSON.parse(localStorage.getItem('filmlabb-export-name-v1')||'nul
 $('exportName').addEventListener('input',syncExportNaming);$('exportDigits').addEventListener('change',syncExportNaming);syncExportNaming();
 // ZIP (store/no compression): no remote libraries, no server. Intended for preview JPEGs.
 const crcTable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-function crc32(bytes){let c=-1;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^-1)>>>0}
+function crc32(bytes,prior=0){let c=prior^-1;for(let i=0;i<bytes.length;i++)c=crcTable[(c^bytes[i])&255]^(c>>>8);return (c^-1)>>>0}
 // DOS date/time for ZIP headers; zero is an invalid date that unzip tools show as 1979/1980.
 function zipTimestamp(date=new Date()){const year=Math.min(2107,Math.max(1980,date.getFullYear()));return {time:(date.getHours()<<11)|(date.getMinutes()<<5)|(date.getSeconds()>>1),date:((year-1980)<<9)|((date.getMonth()+1)<<5)|date.getDate()};}
 function makeZip(entries,modified=new Date()){const enc=new TextEncoder(),parts=[],central=[],stamp=zipTimestamp(modified);let off=0;

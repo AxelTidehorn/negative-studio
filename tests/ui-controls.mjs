@@ -18,3 +18,19 @@ for(const [id,,min,max,step,neutral] of h.run('controls')){
  h.run(`restoreSliderDefault($('${id}'),'${id}')`);assert.ok(Math.abs(Number(h.elements.get(id).value)-500)<1e-8);assert.equal(h.run(`roll[0].settings.${id}`),neutral);
 }
 console.log('PASS global/individual reset: data, thumb and displayed precision; asymmetric endpoints/inverses, saved queue settings and Editing 2.0');
+
+const changes={exposure:1,contrast:1.2,temperature:5,tint:6,saturation:1.1,vibrance:7,shadow:.02,highlight:.96,gamma:.8,shadows:60,highlights:-30,sharpening:1.5};
+const color=['temperature','tint','saturation','vibrance'],tone=['contrast','gamma','shadow','highlight','shadows','highlights'];
+const defaults=h.context.NSProjectSettings.imageDefaults();
+assert.deepEqual(Array.from(h.run('controls'),c=>c[0]).sort(),Object.keys(changes).sort());
+for(const [mode,keys] of Object.entries({color,tone,all:[...color,...tone,'sharpening']})){
+ h.set('edits',changes);
+ h.run(`Object.assign(state,edits);roll.length=1;
+ for(const selected of [true,false])roll.push({file:{name:'target.tif'},settings:defaultState(),selected});`);
+ h.elements.get('copyMode').value=mode;h.elements.get('applyRoll').onclick();
+ for(const [id,value] of Object.entries(changes)){
+  assert.equal(h.run('roll[1].settings.'+id),keys.includes(id)?value:defaults[id],mode+' '+id);
+  assert.equal(h.run('roll[2].settings.'+id),defaults[id],'unselected '+id);
+ }
+}
+console.log('PASS tone, color and all copies include the intended adjustments and preserve exposure and unselected images');

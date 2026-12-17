@@ -33,7 +33,6 @@ finishImport=function(message){
  $('cropInset').value=1;updateCropUI();analyzeLevels();render();setStatus(message+((state.frame?.status!=='pending'&&!!state.frame)?'':' · Filmrutan är osäker – kontrollera och bekräfta bildytan.')+(f&&!NSFileFormats.isRaw(f.file.name)&&state.engine==='calibrated4'&&!NSV2Platform.validSource(working)?' · Standard: V2 kräver RAW eller verifierad linjär Rec.2020-TIFF.':''));
 };
 // Film navigation feedback is presentation-only; no image/export geometry is changed.
-let frameLoadSequence=0;
 function setFrameLoading(visible,name=''){
  const picture=$('picture');if(!picture)return;
  let overlay=$('frameLoadingOverlay');
@@ -49,21 +48,6 @@ function setFrameLoading(visible,name=''){
  overlay.hidden=!visible;
  picture.setAttribute('aria-busy',String(visible));
 }
-chooseFrame=async function(i,{force=false,full=false}={}){
- if(i<0||i>=roll.length||rollLoading||exportBusy||cropDrag||(!force&&i===activeFrame&&working))return;
- resetImageSession();
- const loadId=++frameLoadSequence,frame=roll[i],fields=['settings','geometry','sourceMetadata','thumb','thumbPositive'];
- setFrameLoading(true,roll[i].file.name);
- saveCurrentFrame();
- const saved=NSProjectSettings.clone(Object.fromEntries(fields.filter(k=>Object.hasOwn(frame,k)).map(k=>[k,frame[k]])));
- rollLoading=true;
- cropDisplayDismissed=false;$('frameOptions').open=false;const f=roll[i];activeFrame=i;state={...defaultState(),...f.settings};syncControls();
- src=null;hires=null;working=null;workingPreview=null;calibration=null;zoom=1;panX=0;panY=0;applyView();
- try{(typeof requestAnimationFrame==='function'?await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))):null);await readFile(f.file,{isCurrent:()=>loadId===frameLoadSequence,force:full});if(loadId!==frameLoadSequence)return false;if(!working)throw Error('Ingen bild avkodades.');$('qualityInfo').textContent=sourceInfo.label+' · samma färgkedja i förhandsvisning och export';saveCurrentFrame();return true;}
- catch(e){if(loadId!==frameLoadSequence)return false;for(const key of fields)delete frame[key];Object.assign(frame,saved);src=null;hires=null;working=null;workingPreview=null;calibration=null;stopPreviewWork();$('empty').classList.remove('hidden');$('gpuPreview')?.classList.add('hidden');$('preview').classList.add('hidden');$('cropOverlay').classList.add('hidden');for(const id of ['export'])$(id).disabled=true;setStatus('Importfel: '+e.message);return false;}
- finally{if(loadId===frameLoadSequence){rollLoading=false;controls4();if(typeof nextControls==='function')nextControls();updateBasePanel2();$('neutralSample').disabled=!working;$('base2Session').value=state.captureSession2||'';refreshRollUI();if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{if(loadId===frameLoadSequence)setFrameLoading(false);});else if(loadId===frameLoadSequence)setFrameLoading(false);}}
-};
-
 $('frameOptions').addEventListener('toggle',()=>{if($('frameOptions').open)cropDisplayDismissed=false;drawCrop();});
 function applyFrameSelection(selection){state.frame=selection;}
 function currentFrameSelection(){return state.frame;}
@@ -231,8 +215,6 @@ $('export').onclick=async()=>{
 
 
 
-$('clearQueue').addEventListener('click',()=>{frameLoadSequence++;setFrameLoading(false);});
-
 function resetImageSession(){
  cancelPair4();neutralSample39=false;$('neutralSample').textContent='Neutralpipett';
  if(typeof closeDetailNext==='function')closeDetailNext();
@@ -240,6 +222,6 @@ function resetImageSession(){
  // Restore any temporary base preview before saving the outgoing image, but
  // do not repaint/re-upload a source that the preview owner just released.
  if(restore&&working)analyzeLevels({redraw:false});
- stopPreviewWork();lastPreview38=null;config38=null;
+ resetPreviewSchedule();config38=null;previewBase=previewSharpen=null;
  v2LastSource=null;v2LastKey=null;v2AutomaticCache=null;
 }
