@@ -24,11 +24,13 @@ function updateFrameThumb(canvas){
  try{const c=document.createElement('canvas'),scale=Math.min(1,160/Math.max(canvas.width,canvas.height));c.width=Math.max(1,Math.round(canvas.width*scale));c.height=Math.max(1,Math.round(canvas.height*scale));c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.65);c.width=c.height=0;frame.thumb=url;frame.thumbPositive=true;refreshRollUI();}catch{}
 }
 async function importRoll(files,{engine}={}){
- if(!files.length||rollLoading||exportBusy||rollingExport||cropDrag)return;
+ if(!files.length||exportBusy||rollingExport||cropDrag)return;
  const rejected=files.filter(f=>!NSFileFormats.supported(f));
  const acceptable=files.filter(NSFileFormats.supported);
  if(acceptable.length>5){setStatus('Max fem bilder åt gången. Välj fem filer eller färre.');return}
  if(!acceptable.length){setStatus(NSFileFormats.error(rejected[0]));return;}
+ if(rollLoading&&!FILMLABB_IMPORT.cancel())return;
+ NSRawDecoder.clearCache();
  roll=[];activeFrame=-1;src=null;hires=null;
  for(const file of acceptable){roll.push({file,geometry:NSGeometry.create(),settings:{...NSProjectSettings.newImageDefaults({v2Compatible:NSFileFormats.isRaw(file.name),engine}),noBase:false,autoLevels:true},selected:true,thumb:null})}
  refreshRollUI();
@@ -37,11 +39,19 @@ async function importRoll(files,{engine}={}){
  if(rejected.length)setStatus(rejected.map(NSFileFormats.error).join(' '));
 }
 $('loadFullRaw').onclick=async()=>{if(activeFrame<0)return;await chooseFrame(activeFrame,{full:true,force:true})};
-$('clearQueue').onclick=()=>{if(rollLoading||exportBusy||rollingExport)return;resetImageSession();sharedResponse4=null;roll=[];activeFrame=-1;src=null;hires=null;working=null;workingPreview=null;$('preview').classList.add('hidden');$('empty').classList.remove('hidden');refreshRollUI();$('export').disabled=true;setStatus('Arbetskön tömd.');};
 $('imageFile').addEventListener('change',async e=>{const files=Array.from(e.target.files);try{await importRoll(files)}catch(err){setStatus(err.message)}finally{e.target.value=''}});
 $('filmProfile').onchange=e=>{const id=e.target.value;rollShared.monochrome=id==='mono.neutral';rollShared.look={id:rollShared.monochrome?'neutral':id,strength:rollShared.look.strength};NSProfiles.validate(rollShared.look,rollShared.monochrome);refreshProfileInfo();scheduleRender(true);refreshRollUI()};
 $('profileStrength').oninput=e=>{rollShared.look={...rollShared.look,strength:Number(e.target.value)/100};$('profileStrengthValue').textContent=e.target.value+' %';scheduleRender()};$('profileStrength').onchange=()=>scheduleRender(true);
-$('applyRoll').onclick=()=>{if(!roll.length)return;saveCurrentFrame();const mode=$('copyMode').value;const color=['temperature','tint','saturation','vibrance'],tone=['contrast','gamma','shadow','highlight'];const keys=mode==='color'?color:mode==='tone'?tone:[...color,...tone];let count=0;for(const f of roll){if(!f.selected)continue;for(const k of keys)f.settings[k]=state[k];count++}setStatus(`${mode==='color'?'Färg':mode==='tone'?'Ton':'Alla inställningar utom exponering'} kopierades till ${count} markerade bilder. Individuell exponering bevarad.`);refreshRollUI()};
+$('applyRoll').onclick=()=>{
+ if(!working||activeFrame<0||rollLoading||exportBusy||rollingExport)return;
+ saveCurrentFrame();
+ const mode=$('copyMode').value;
+ let count=0;
+ for(const f of roll){
+  if(!f.selected)continue;
+  NSProjectSettings.copyAdjustments(state,f.settings,mode);count++;
+ }
+ setStatus(`${mode==='color'?'Färg':mode==='tone'?'Ton':'Alla inställningar utom exponering'} kopierades till ${count} markerade bilder. Individuell exponering bevarad.`);refreshRollUI()};
 refreshProfileInfo();
 // Commit per-image settings after slider debounce/change without affecting UI responsiveness
 for(const [id] of controls){$(id).addEventListener('change',saveCurrentFrame)}

@@ -113,18 +113,13 @@ scheduleRender=function(immediate=false){
  if(!previewTick38)previewTick38=setTimeout(()=>{previewTick38=null;render(240);},16);
  dragTimer38=setTimeout(()=>{dragTimer38=null;render(1400);},650);
 };
+function resetPreviewSchedule(){
+ stopPreviewWork();lastPreview38=null;clearTimeout(previewTick38);clearTimeout(dragTimer38);
+ previewTick38=dragTimer38=null;previewInteractive=false;previewShown=-1;
+}
 const finishBeforePreview=finishImport;
 finishImport=function(message){
- stopPreviewWork();clearTimeout(previewTick38);clearTimeout(dragTimer38);previewTick38=null;dragTimer38=null;previewInteractive=false;previewShown=-1;
+ resetPreviewSchedule();
  return finishBeforePreview(message);
 };
-const chooseBeforePreview=chooseFrame;
-chooseFrame=async function(i,opts={}){
- if(i>=0&&i<roll.length&&!rollLoading&&!exportBusy&&!cropDrag&&(opts.force||i!==activeFrame)){
-  stopPreviewWork();lastPreview38=null;clearTimeout(previewTick38);clearTimeout(dragTimer38);previewTick38=null;dragTimer38=null;previewInteractive=false;previewShown=-1;
- }
- const result=await chooseBeforePreview(i,opts);if(!working)drawHistogram38(new Uint32Array(256));return result;
-};
-const clearBeforePreview=$('clearQueue').onclick;
-$('clearQueue').onclick=()=>{if(rollLoading||exportBusy||rollingExport)return;previewActive=null;previewCompletedKey=null;previewShown=-1;previewInteractive=false;const result=clearBeforePreview();if(!working&&!roll.length)drawHistogram38(new Uint32Array(256));return result;};
 globalThis.FILMLABB_PERFORMANCE={snapshot:()=>({...stats38,...previewPerf,analyses:analysisCount38,worker:!!previewWorker38,activeLimit:previewActive?.limit||null,pendingLimit:queued38?.limit||null,interactiveLimit:240,detailLimit:workerDisabled38?480:1400,queueLength:roll.length})};

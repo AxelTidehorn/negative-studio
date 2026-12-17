@@ -22,6 +22,12 @@ FILMLABB är en statisk webbapp med klassiska scripts och gemensamma sessionsbin
 | `export/` | Fryst konfiguration/geometri, bounded sampling, codecs, progress, avbrott och batch |
 | `app/queue-controller.js`, `project-controller.js` | Köposter respektive aktuellt projektformat |
 
+## Bildbyten och redigering
+
+`import/import-lifecycle.js` äger `chooseFrame`, avbrott och tömning av kön. Vid bildbyte frigörs visningsresurserna, en eventuell tillfällig filmbas återställs och den gamla bildens inställningar sparas. Bara det aktuella jobbet får uppdatera kön och avsluta laddningen. Geometri, GPU och diagnostik har egna funktioner för frigöring eller uppdatering. Nya vyer ska använda samma bildbyte utan att ersätta `chooseFrame`.
+
+`NSProjectSettings.controls` anger reglagens intervall, neutralvärden och kopieringsgrupper. Bildstandarder, återställning och kopiering använder samma tabell. Skuggor och högdagrar tillhör ton. Skärpa ingår när alla justeringar kopieras. Exponering förblir individuell.
+
 ## Två konverteringsmotorer
 
 `NSProjectSettings.newImageDefaults({v2Compatible})` väljer V2 för kompatibel RAW, annars Standard (`calibrated4`). Basfabriken `imageDefaults()` innehåller gemensamma reglagevärden och Standardvärden; den ersätter inte fabriken för ny bildimport. Endast dessa två motor-ID:n accepteras vid val eller projektinläsning.
@@ -91,6 +97,10 @@ Preview skärps på den begränsade `workingPreview` (en kopia av den oskärpta 
 ## Export och projekt
 
 Export fryser färgkonfiguration och geometri. Färg behandlas per källpixel före linjär displayinterpolation och kvantisering. Float64-tilecache, stripebudget, workers, tidsyield, avbrott och codecresultat från tidigare optimeringar är bevarade. Ingen fullupplöst mellanbild tillkommer. Den oanvända äldre `makeExportCanvas`-vägen är borttagen; JPEG/PNG använder befintlig worker med bounded reservväg. TIFF/PNG16 delar befintlig Uint16-sampling. Export-workern begär nästa stripe innan den renderar aktuell (huvudtrådens packning överlappar renderingen) och delar varje stripe radvis på upp till sex hjälpworkers (samma skript, `hardwareConcurrency-1`, endast från 1 MP där uppstarten lönar sig); samma kärna i alla ger identiska bytes oavsett uppdelning, och utan nästlade workers renderas lokalt som förut.
+
+Projektkontrollern matchar unika filnamn direkt. Vid namnkonflikter får varje sparad post en `fileKey` med filstorlek och CRC32. Originalfilerna läses i delar och nycklarna sparas bara så länge filobjekten lever. Identiska kopior kräver samma antal och följer köordningen. Om ett befintligt projekt saknar nycklar för upprepade namn måste användaren bekräfta ordningen.
+
+Matchningen blir klar innan kön byts. Vid noll träffar avbryts importen. Vid delträff behåller övriga bilder sina egna inställningar och rullens gemensamma inställningar gäller hela kön. Den första matchande bilden öppnas. Om avkodningen misslyckas återställs den tidigare kön och dess referenser, och den tidigare bilden läses in igen för att undvika två fullstora bilder i minnet. Exportnamnet sparas först efter en lyckad bildöppning.
 
 Aktuellt projekt är `filmlabb-roll-4`, geometri version 2, Editing 2.0. Inställningar/referenser sparas, original återimporteras. Alla poster valideras före mutation. Äldre scheman och motor-/redigeringsmigreringar stöds inte. Hela bildrecept skrivs inte längre till device-localStorage; en ny bild ska börja med nya bildstandarder. Utseende, språk, backend och exportformat har egna nuvarande preferensägare.
 

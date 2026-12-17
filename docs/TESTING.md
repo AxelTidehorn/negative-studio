@@ -23,7 +23,7 @@ The runner records per-test timing/failure logs under `.cache/`, and shares one 
 | RAW / TIFF / source lifetime | Actual LibRaw DNG decode, `raw-chain-quality`, `check-raw-support`, `tiff-unit-float`, `check-tiff-codec`, `source-lifecycle`, `import-recovery`, import/source browser checks |
 | Frame / film base | `frame-detection`, `frame-selection`, `frame-analysis-polygon`, `check-manual-frame`, film-base checks and frame-review/corner browser checks |
 | Geometry / all encoders | `geometry`, `preview-geometry`, independent `presentation-sampling`, cache/worker tests, frozen JPEG/PNG/TIFF values and export/geometry browser checks |
-| Projects / queue / resource release | `cleanup-project`, source/import/maintenance checks and project/export browser round trips |
+| Projects / queue / resource release | `cleanup-project`, `cleanup-project-browser` (duplicate names, rollback, cancellation), source/import/maintenance checks and project/export browser round trips |
 | Desktop / tablet / phone | Frame review, range interaction, UI motion, Amber appearance and UI stability, including mobile order and reachable controls |
 | Build / publication | `test-infrastructure`, `release-version`, `stability-build`, `build-version-browser`, offline-cache tests |
 
@@ -33,7 +33,11 @@ Full checks every active profile at 0/35/70/100% in exact CPU references and flo
 
 ## Frozen numeric data
 
-`tests/fixtures/numeric/node22.json` and `node24.json` hold reviewed configs and 2,241 exact hashes, preserving the values validated against current main in PR #99. Provenance points to the immutable original capture. These are input/output fixtures, not reports generated during tests. Full executes all cases plus 27 fresh analyses / 1,053 exact samples. Fast selects two representative engine configurations (166 cases) while retaining all profile/strength/edit combinations within them.
+`tests/fixtures/numeric/node22.json` and `node24.json` hold reviewed configs and 2,241 exact hashes, preserving the values validated against current main in PR #99. Provenance points to the immutable original capture.
+
+PR #101 (`c67f7b2`) switched from profile operator 1 to 2. Only Node 22 received its updated profile references then. The matching Node 24.22.1 values were recovered with that commit's own `tools/update-profile-hashes.mjs`, after verifying all 2,241 original cases at `3068732`. Both runtimes changed the same 1,296 active profile cases. All neutral, monochrome, zero-strength and RGB16 hashes stayed fixed. On the 39 reviewed samples per real negative with Standard and Gold 200 at full strength, mean absolute encoded RGB changes were 0.02295 (8983) and 0.02588 (9235). Operator 2 differed by less than 2e-15 across the two runtimes on those samples.
+
+These are input/output fixtures, not reports generated during tests. Full executes all cases plus 27 fresh analyses / 1,053 exact samples. Fast selects two representative engine configurations (166 cases) while retaining all profile/strength/edit combinations within them.
 
 Node 22 and 24 differ in some transcendental functions' final Float64 bit, so each has a fixed reference. Other major runtimes fail explicitly instead of generating new expectations or relaxing tolerances. CI's exact-hash target is Linux x64; a new runtime/platform needs independent review. TIFF expected samples are gzip-compressed losslessly; the decompressed bytes match the previous reference exactly. The independent fixture generators remain manual developer tools and are never part of ordinary testing.
 

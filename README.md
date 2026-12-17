@@ -20,7 +20,13 @@ RAW uses LibRaw/WASM in a worker with the existing demosaicing settings (Fujifil
 
 TIFF supports the existing codec/ICC paths. Undeclared TIFF requires an explicit encoding assumption. Protected sRGB and linear Rec.2020 are the two RAW import modes. Native browser image decoding and JPEG encoding have device size/memory limits; JPEG may reduce size after encoder failure. PNG/TIFF preserve original working-source output dimensions. A 16-bit file cannot restore precision absent from an 8-bit source.
 
-Projects now use **`filmlabb-roll-4`** with geometry version 2 and Editing 2.0. They store settings, references and geometry, not original image bytes. Re-import matching originals to reopen a project. Older project schemas, retired engine IDs and device-local image recipes are deliberately unsupported; import originals and create a new project. Appearance, language and preview-backend preferences remain device-local.
+Projects now use **`filmlabb-roll-4`** with geometry version 2 and Editing 2.0. They store settings, references and geometry, not original image bytes. Re-import matching originals to reopen a project. With no matches the current session stays unchanged. A partial match opens the first matching queue entry and applies the project’s shared settings to the roll. Unmatched entries keep their own edits.
+
+For repeated filenames, saving reads the originals locally to store their sizes and CRC32 checksums. Reordering those files is safe when their checksums differ. Import all identical copies in the original order to restore distinct edits. For earlier `filmlabb-roll-4` projects with repeated names and no checksums, confirm the original order only if you know it is correct.
+
+Copying tone adjustments includes shadows and highlights. Copying all adjustments also includes sharpening and leaves each image’s exposure unchanged.
+
+Older project schemas, retired engine IDs and device-local image recipes are deliberately unsupported; import originals and create a new project. Appearance, language and preview-backend preferences remain device-local.
 
 ## Run locally
 

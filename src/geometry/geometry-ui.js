@@ -191,12 +191,19 @@
  },true);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])picture.addEventListener(type,finishDrag,true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode){if(drag&&picture.hasPointerCapture(drag.id))picture.releasePointerCapture(drag.id);setMode(null);}});
- const oldChoose=chooseFrame;chooseFrame=async function(i,opts={}){if(i>=0&&i<roll.length&&!rollLoading&&!exportBusy&&!cropDrag&&(opts.force||i!==activeFrame)){setMode(null);colorSource=colorSize=null;cpuImage=negativeImage=null;clearTimeout(cpuIdle);if(presenter)presenter.clear();canvas.hidden=fallback.hidden=true;}const r=await oldChoose(i,opts);if(r!==false&&working)openPendingFrame();controls();queue();return r;};
- const oldClear=$('clearQueue').onclick;$('clearQueue').onclick=()=>{if(exportBusy||rollLoading)return;setMode(null);colorSource=colorSize=null;cpuImage=negativeImage=null;clearTimeout(cpuIdle);canvas.width=canvas.height=fallback.width=fallback.height=1;if(presenter)presenter.clear();const r=oldClear();controls();draw();return r;};
+ function releaseSource(clear){
+  setMode(null);colorSource=colorSize=cpuImage=negativeImage=null;clearTimeout(cpuIdle);
+  if(clear)canvas.width=canvas.height=fallback.width=fallback.height=1;
+  presenter?.clear();canvas.hidden=fallback.hidden=true;
+ }
+ function sourceChanged(){
+  if(working)openPendingFrame();
+  controls();if(working)queue();else draw();
+ }
  const oldNextControls=nextControls;nextControls=function(...args){const r=oldNextControls(...args);controls();return r;};
  const oldUI=updateCalibrationUI;updateCalibrationUI=function(...args){const r=oldUI(...args);controls();return r;};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;ensureCpu();});canvas.addEventListener('webglcontextrestored',()=>{if(presenter)presenter.destroy();presenter=null;failed=false;colorSource=null;if(working)render();});
  new ResizeObserver(resizeView).observe(picture);
- globalThis.FILMLABB_GEOMETRY={colorGpu,resizeView,beginViewportMotion,endViewportMotion,refresh:queue,setTool:setMode,sourceToView:s=>layout(plan()).toView(s),plan:()=>plan(false),view:()=>plan(),mode:()=>mode,snapshot:()=>({...metrics,mode,grid,colorSize:colorSize?{...colorSize}:null,backend:failed?'cpu':'gpu',sourceVersion:colorVersion})};
+ globalThis.FILMLABB_GEOMETRY={releaseSource,sourceChanged,colorGpu,resizeView,beginViewportMotion,endViewportMotion,refresh:queue,setTool:setMode,sourceToView:s=>layout(plan()).toView(s),plan:()=>plan(false),view:()=>plan(),mode:()=>mode,snapshot:()=>({...metrics,mode,grid,colorSize:colorSize?{...colorSize}:null,backend:failed?'cpu':'gpu',sourceVersion:colorVersion})};
  controls();
 })();
